@@ -148,7 +148,7 @@ function WitnessLineRow({
           "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[14.5px] whitespace-nowrap overflow-visible",
           fillOnly && "border-transparent",
         )}
-        style={{ width: "39.0mm" }}
+        style={{ width: "38.5mm" }}
       >
         {witness.name || "\u00A0"}
       </span>
@@ -184,7 +184,7 @@ function WitnessLineRow({
           "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[14.5px] whitespace-nowrap overflow-visible",
           fillOnly && "border-transparent",
         )}
-        style={{ width: "24.0mm" }}
+        style={{ width: "22.5mm" }}
       >
         {witness.commune || "\u00A0"}
       </span>
@@ -202,7 +202,7 @@ function WitnessLineRow({
           "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[14.5px] whitespace-nowrap overflow-visible",
           fillOnly && "border-transparent",
         )}
-        style={{ width: "18.0mm" }}
+        style={{ width: "17.5mm" }}
       >
         {witness.district || "\u00A0"}
       </span>
@@ -211,7 +211,7 @@ function WitnessLineRow({
           "font-medium shrink-0 text-center text-[14.5px] whitespace-nowrap",
           fillOnly && "invisible",
         )}
-        style={{ width: "7.0mm" }}
+        style={{ width: "8.5mm" }}
       >
         ខេត្ត
       </span>
@@ -220,7 +220,7 @@ function WitnessLineRow({
           "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[14.5px] whitespace-nowrap overflow-visible",
           fillOnly && "border-transparent",
         )}
-        style={{ width: "12.0mm" }}
+        style={{ width: "13.0mm" }}
       >
         {witness.province || "\u00A0"}
       </span>
@@ -1856,12 +1856,12 @@ export function FinalSaleDeedPrint({
           </table>
         </div>
 
-        {/* ─── Certification Section (Y ≈ 120.0mm to 180mm) ─── */}
-        {/* Line 1: ធ្វើជាពីរច្បាប់ ថ្ងៃ... ខែ... ឆ្នាំ... នៅចំពោះមុខយើង... (Y ≈ 120.0mm) */}
+        {/* ─── Certification Section (Y ≈ 127.0mm to 180mm) ─── */}
+        {/* Line 1: ធ្វើជាពីរច្បាប់ ថ្ងៃ... ខែ... ឆ្នាំ... នៅចំពោះមុខយើង... (Y ≈ 127.0mm) */}
         <div
           className="absolute flex items-baseline text-[15px] leading-none overflow-visible text-black"
           style={{
-            top: "120.0mm",
+            top: "127.0mm",
             left: `${leftBase}mm`,
             width: `${contentWidth}mm`,
             height: "7mm",
@@ -1941,11 +1941,11 @@ export function FinalSaleDeedPrint({
           </span>
         </div>
 
-        {/* Line 2: [Officer Title] (Left 37%) | បានឃើញឈ្មោះ (Center 15%) | [Seller Verified Names] (Right 48%) (Y ≈ 127.0mm) */}
+        {/* Line 2: [Officer Title] (Left 37%) | បានឃើញឈ្មោះ (Center 15%) | [Seller Verified Names] (Right 48%) (Y ≈ 134.5mm) */}
         <div
           className="absolute flex items-baseline text-[14px] leading-none overflow-visible text-black"
           style={{
-            top: "127.0mm",
+            top: "134.5mm",
             left: `${leftBase}mm`,
             width: `${contentWidth}mm`,
             height: "7mm",
@@ -1977,11 +1977,11 @@ export function FinalSaleDeedPrint({
           </span>
         </div>
 
-        {/* Line 3: Blank dotted line (Left 37%) | និងឈ្មោះ (Center 10%) | [Buyer Verified Names] (Right 53%) (Y ≈ 134.5mm) */}
+        {/* Line 3: Blank dotted line (Left 37%) | និងឈ្មោះ (Center 10%) | [Buyer Verified Names] (Right 53%) (Y ≈ 142.0mm) */}
         <div
           className="absolute flex items-baseline text-[14px] leading-none overflow-visible text-black"
           style={{
-            top: "134.5mm",
+            top: "142.0mm",
             left: `${leftBase}mm`,
             width: `${contentWidth}mm`,
             height: "7mm",
@@ -2013,11 +2013,11 @@ export function FinalSaleDeedPrint({
           </span>
         </div>
 
-        {/* Line 4: Dotted line before legal clause (Y ≈ 141.5mm) */}
+        {/* Line 4: Dotted line before legal clause (Y ≈ 148.5mm) */}
         <div
           className="absolute flex items-baseline text-[15px] leading-none text-black"
           style={{
-            top: "141.5mm",
+            top: "148.5mm",
             left: `${leftBase}mm`,
             width: `${contentWidth}mm`,
             height: "6mm",
@@ -2031,11 +2031,11 @@ export function FinalSaleDeedPrint({
           />
         </div>
 
-        {/* Legal Clause Paragraph (Y ≈ 146.5mm) */}
+        {/* Legal Clause Paragraph (Y ≈ 152.5mm) */}
         <div
           className="absolute text-justify leading-[1.85] text-[13.5px] text-black"
           style={{
-            top: "146.5mm",
+            top: "152.5mm",
             left: `${leftBase}mm`,
             width: `${contentWidth}mm`,
           }}
@@ -2050,12 +2050,12 @@ export function FinalSaleDeedPrint({
         </div>
 
         {/* ─── Witnesses Section (សាក្សី) ─── */}
-        {/* Witness Header Row: Witness 1 ID (Left) | Text (Center) | Witness 2 ID (Right) (Y ≈ 191.5mm) */}
+        {/* Witness Header Row: Witness 1 ID (Left) | Text (Center) | Witness 2 ID (Right) (Y ≈ 197.0mm) */}
         {/* Note: prefix="អត្ត:" is always visible for both witnesses */}
         <div
           className="absolute flex justify-between items-center text-[12px] leading-none"
           style={{
-            top: "191.5mm",
+            top: "197.0mm",
             left: `${leftBase}mm`,
             width: `${contentWidth}mm`,
             height: "10mm",
@@ -2101,9 +2101,9 @@ export function FinalSaleDeedPrint({
           </div>
         </div>
 
-        {/* Witness Line 1 (Y ≈ 199.5mm) & Witness Line 2 (Y ≈ 206.5mm) */}
+        {/* Witness Line 1 (Y ≈ 214.5mm) & Witness Line 2 (Y ≈ 222.0mm) */}
         <WitnessLineRow
-          topMm="199.5mm"
+          topMm="212.0mm"
           leftBase={leftBase}
           contentWidth={contentWidth}
           prefixLabel="សាក្សី - ឈ្មោះ"
@@ -2111,7 +2111,7 @@ export function FinalSaleDeedPrint({
           fillOnly={fillOnly}
         />
         <WitnessLineRow
-          topMm="206.5mm"
+          topMm="221.0mm"
           leftBase={leftBase}
           contentWidth={contentWidth}
           prefixLabel="ឈ្មោះ"
@@ -2120,11 +2120,11 @@ export function FinalSaleDeedPrint({
           fillOnly={fillOnly}
         />
 
-        {/* Thumbprint & Certification Registration Number (Y ≈ 214.5mm) */}
+        {/* Thumbprint & Certification Registration Number (Y ≈ 229.5mm) */}
         <div
           className="absolute flex justify-between items-baseline text-[15px] leading-none text-black"
           style={{
-            top: "214.5mm",
+            top: "229.5mm",
             left: `${leftBase}mm`,
             width: `${contentWidth}mm`,
             height: "8mm",
