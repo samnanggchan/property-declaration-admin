@@ -263,10 +263,10 @@ export const sampleFinalSaleDeed = (): FinalSaleDeed => ({
   drafterRefNo: "",
   paperNo: "6",
 
-  // Authentic legal deed sample data matching real-world deed
+  // Authentic legal deed sample data matching original clean scan + filled fees/dates
   seller: {
     name: "(១) ស៊ិន វិសិដ្ឋ",
-    age: "២១",
+    age: "៤១",
     nationality: "ខ្មែរ",
     village: "១",
     commune: "សង្កាត់ទឹកល្អក់ទី២",
@@ -276,34 +276,34 @@ export const sampleFinalSaleDeed = (): FinalSaleDeed => ({
   sellerExtraLine:
     "(២) ឈ្មោះ នាង ស៊ិន ស៊ីថាវាត អាយុ ២៦ ឆ្នាំ ជាតិ ខ្មែរ ទីលំនៅភូមិ១៣ សង្កាត់ទឹកល្អក់ទី២ ខណ្ឌទួលគោក រាជធានីភ្នំពេញ",
   sellerCapacityNote:
-    "(១) អត្ត: ០១០៥៤៧៥៩ (០១) / ០៦.១០.២០២០    បំពេញកិច្ចនូវទ្រព្យរួមជាម្ចាស់សិទ្ធិអវិភាគ    (២) អត្ត: ០១០៣៣៣៣៦ (០២) / ០២.០៩.២០២២",
-  seller1IdNumber: "០១០៥៤៧៥៩ (០១)",
+    "(១) អត្ត: ០១០៧៦៥៣៩៩ (០១) / ០៦.១០.២០២០    បំពេញកិច្ចនូវទ្រព្យរួមជាម្ចាស់សិទ្ធិអវិភាគ    (២) អត្ត: ០១០៣៣៣៣៦ (០២) / ០២.០៩.២០២៤",
+  seller1IdNumber: "០១០៧៦៥៣៩៩ (០១)",
   seller1IdDate: "០៦.១០.២០២០",
   sellerCapacityText: "- បំពេញកិច្ចនូវទ្រព្យរួមជាម្ចាស់សិទ្ធិអវិភាគ",
   seller2IdNumber: "០១០៣៣៣៣៦ (០២)",
-  seller2IdDate: "០២.០៩.២០២២",
+  seller2IdDate: "០២.០៩.២០២៤",
 
   buyer: {
-    name: "ជង់ វិទូរ",
+    name: "ជង់ វិធូរ",
     age: "៣៨",
     nationality: "ខ្មែរ",
-    village: "ផ្លូវកោង២",
+    village: "ថ្មគោល២",
     commune: "សង្កាត់ចោមចៅទី២",
-    district: "ខណ្ឌពោធិ៍សែនជ័យ",
+    district: "ខណ្ឌពោធិសែនជ័យ",
     province: "ភ្នំពេញ",
   },
   buyerCapacityNote:
-    "អត្ត: ១៩០៥០០៧១៤ / ០២.០៥.២០១៩    បំពេញកិច្ចនូវទ្រព្យផ្ទាល់ខ្លួន    (ពោះម៉ាយលែងលះពីនាង លឹម ស៊ីវ៉ី)",
+    "អត្ត: ១៩០៥០០៧១៤ / ០២.០៥.២០១៩    បំពេញកិច្ចនូវទ្រព្យផ្ទាល់ខ្លួន    (ពោះម៉ាយលែងលះពីនាង លឹម ស៊ីវម៉ី)",
   buyerIdNumber: "១៩០៥០០៧១៤",
   buyerIdDate: "០២.០៥.២០១៩",
   buyerCapacityText: "- បំពេញកិច្ចនូវទ្រព្យផ្ទាល់ខ្លួន",
-  buyerStatusText: "(ពោះម៉ាយលែងលះពីនាង លឹម ស៊ីវ៉ី)",
+  buyerStatusText: "(ពោះម៉ាយលែងលះពីនាង លឹម ស៊ីវម៉ី)",
 
   husband: {
-    birthYear: "១៩៨៤",
-    birthCommune: "ឫស្សីកែវ",
+    birthYear: "១៩៨៨",
+    birthCommune: "ឫស្សីក្រោក",
     fatherName: "ជង់ ប៊ុនសួរ",
-    motherName: "លឹម សិរិចិន្តា",
+    motherName: "លឹម សិរីចិន្តា",
   },
 
   wife: {
@@ -347,7 +347,7 @@ export const sampleFinalSaleDeed = (): FinalSaleDeed => ({
       area: "៥៩ ម²",
       landType: "លំនៅឋាន",
       boundaryNorth: "ផ្លូវ",
-      boundarySouth: "",
+      boundarySouth: "ក្បាលដី ៦៥៨",
       boundaryEast: "ក្បាលដី ១៦៩៥",
       boundaryWest: "ក្បាលដី ១៦៩៣",
       encumbrance: "",
@@ -357,12 +357,12 @@ export const sampleFinalSaleDeed = (): FinalSaleDeed => ({
   contractDateDay: "២០",
   contractDateMonth: "តុលា",
   contractDateYear: "២០២៦",
-  officialTitleAndName: "ប្រធានការិយាល័យ ដែនសក ខណ្ឌសែនសុខ",
+  officialTitleAndName: "ប្រធានការិយាល័យ ជនសក ខណ្ឌសែនសុខ",
   sellerVerifiedNames: "ស៊ិន វិសិដ្ឋ និងនាង ស៊ិន ស៊ីថាវាត (ម្ចាស់សិទ្ធិអវិភាគ)",
-  buyerVerifiedNames: "ជង់ វិទូរ (ពោះម៉ាយលែងលះពីនាង លឹម ស៊ីវ៉ី)",
+  buyerVerifiedNames: "ជង់ វិធូរ (ពោះម៉ាយលែងលះពីនាង លឹម ស៊ីវម៉ី)",
 
   witness1: {
-    name: "នាង យុន សុជាតា",
+    name: "នាង យុន សុផារ័ត្ន",
     age: "៣៧",
     commune: "ទឹកល្អក់ទី២",
     district: "ទួលគោក",
@@ -373,21 +373,21 @@ export const sampleFinalSaleDeed = (): FinalSaleDeed => ({
   witness1IdDate: "០១.១២.២០២៥",
 
   witness2: {
-    name: "សុខ សឿន",
+    name: "សុង សឿន",
     age: "៤៣",
     commune: "គោកឃ្លាង",
     district: "សែនសុខ",
     province: "ភ្នំពេញ",
   },
-  witness2IdCard: "អត្ត: ០១១១៥២៩០២ (០១) / ២០.០២.២០២៦",
-  witness2IdNumber: "០១១១៥២៩០២ (០១)",
+  witness2IdCard: "អត្ត: ០១១១៥២៥០៤ (០១) / ២០.០២.២០២៦",
+  witness2IdNumber: "០១១១៥២៥០៤ (០១)",
   witness2IdDate: "២០.០២.២០២៦",
 
   certRegistrationNo: "១០៨/២៦",
 
   sellerSignatureNames: "ស៊ិន វិសិដ្ឋ   ស៊ិន ស៊ីថាវាត",
-  buyerSignatureNames: "ជង់ វិទូរ",
-  witnessSignatureNames: "នាង យុន សុជាតា   សុខ សឿន",
+  buyerSignatureNames: "ជង់ វិធូរ",
+  witnessSignatureNames: "យុន សុផារ័ត្ន   សុង សឿន",
 });
 
 const DRAFT_KEY = "final_sale_deed_draft_v1";

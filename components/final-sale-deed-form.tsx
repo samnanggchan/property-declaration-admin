@@ -547,7 +547,7 @@ export function FinalSaleDeedForm() {
                         onChange={(v) =>
                           setData((p) => ({ ...p, seller1IdNumber: v }))
                         }
-                        placeholder="០១០៥៤៧៥៩ (០១)"
+                        placeholder="០១០៧៦៥៣៩៩ (០១)"
                       />
                       <Field
                         label="ចុះថ្ងៃ (Date)"
@@ -581,7 +581,7 @@ export function FinalSaleDeedForm() {
                         onChange={(v) =>
                           setData((p) => ({ ...p, seller2IdDate: v }))
                         }
-                        placeholder="០២.០៩.២០២២"
+                        placeholder="០២.០៩.២០២៤"
                       />
                     </div>
                   </div>
@@ -592,7 +592,7 @@ export function FinalSaleDeedForm() {
                     onChange={(v) =>
                       setData((p) => ({ ...p, sellerCapacityNote: v }))
                     }
-                    placeholder="ឧ. (១) អត្ត: ០១០៥៤៧៥៩... បំពេញកិច្ចនូវទ្រព្យរួមជាម្ចាស់សិទ្ធិអវិភាគ..."
+                    placeholder="ឧ. (១) អត្ត: ០១០៧៦៥៣៩៩... បំពេញកិច្ចនូវទ្រព្យរួមជាម្ចាស់សិទ្ធិអវិភាគ..."
                   />
                 </div>
               </EditorCard>
@@ -721,7 +721,7 @@ export function FinalSaleDeedForm() {
                         onChange={(v) =>
                           setData((p) => ({ ...p, buyerStatusText: v }))
                         }
-                        placeholder="(ពោះម៉ាយលែងលះពីនាង លឹម ស៊ីវ៉ី)"
+                        placeholder="(ពោះម៉ាយលែងលះពីនាង លឹម ស៊ីវម៉ី)"
                       />
                     </div>
                   </div>
@@ -1421,7 +1421,7 @@ export function FinalSaleDeedForm() {
                       onChange={(v) =>
                         setData((p) => ({ ...p, witness2IdNumber: v }))
                       }
-                      placeholder="០១១១៥២៩០២ (០១)"
+                      placeholder="០១១១៥២៥០៤ (០១)"
                     />
                     <Field
                       label="ចុះថ្ងៃ (Date)"
@@ -1438,7 +1438,7 @@ export function FinalSaleDeedForm() {
                     onChange={(v) =>
                       setData((p) => ({ ...p, witness2IdCard: v }))
                     }
-                    placeholder="ឧ. អត្ត: ០១១១៥២៩០២ (០១) / ២០.០២.២០២៦"
+                    placeholder="ឧ. អត្ត: ០១១១៥២៥០៤ (០១) / ២០.០២.២០២៦"
                   />
                 </div>
 
@@ -1471,7 +1471,7 @@ export function FinalSaleDeedForm() {
                   onChange={(v) =>
                     setData((p) => ({ ...p, buyerSignatureNames: v }))
                   }
-                  placeholder="ជង់ វិទូរ"
+                  placeholder="ជង់ វិធូរ"
                 />
                 <Field
                   label="ឈ្មោះក្រោមសាក្សី (Witness Names)"
@@ -1479,7 +1479,7 @@ export function FinalSaleDeedForm() {
                   onChange={(v) =>
                     setData((p) => ({ ...p, witnessSignatureNames: v }))
                   }
-                  placeholder="នាង យុន សុជាតា   សុខ សឿន"
+                  placeholder="យុន សុផារ័ត្ន   សុង សឿន"
                 />
               </EditorCard>
             </div>
