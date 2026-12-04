@@ -57,6 +57,11 @@ const data = {
       icon: <FileTextIcon />,
     },
     {
+      title: "Transfer of Perpetual Lease",
+      url: "/perpetual-lease-transfer",
+      icon: <FileTextIcon />,
+    },
+    {
       title: "Cadastral Information System",
       url: "/cis",
       icon: <FileTextIcon />,
