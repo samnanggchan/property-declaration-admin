@@ -7,10 +7,18 @@ export const MAX_PARTIES = 10;
 export const WITNESS_SLOTS = 2;
 
 export type PropertyType =
-  | "ទ្រព្យខាងប្តី"
-  | "ទ្រព្យខាងប្រពន្ធ"
+  | "លីវ"
   | "ទ្រព្យលីវ"
   | "ទ្រព្យរួមប្តីប្រពន្ធ"
+  | "ទ្រព្យខាងប្តី"
+  | "ខាងប្រពន្ធ"
+  | "ទ្រព្យខាងប្រពន្ធ"
+  | "មេម៉ាយ/ ពោះម៉ាយ (ដោយលែងលះ)"
+  | "មេម៉ាយ/ ពោះម៉ាយ (ដោយស្លាប់)"
+  | "កម្មសិទ្ធិអវិភាគ (២នាក់)"
+  | "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)"
+  | "អនិតិជន (ក្រោម១៨ឆ្នាំ)"
+  | "ក្រុមហ៊ុន/អង្គការ/សមាគមន៍/ផ្សេងៗ"
   | "រដ្ឋ"
   | "នីតិបុគ្គលសាធារណៈផ្សេងពីរដ្ឋ"
   | "ទ្រព្យវត្ត"
@@ -19,11 +27,22 @@ export type PropertyType =
   | "ទ្រព្យផ្ទាល់ខ្លួន"
   | string;
 
-export const PROPERTY_TYPES: PropertyType[] = [
+export const INDIVIDUAL_PROPERTY_TYPES: PropertyType[] = [
+  "លីវ",
+  "ទ្រព្យរួមប្តីប្រពន្ធ",
   "ទ្រព្យខាងប្តី",
   "ទ្រព្យខាងប្រពន្ធ",
+  "មេម៉ាយ/ ពោះម៉ាយ (ដោយលែងលះ)",
+  "មេម៉ាយ/ ពោះម៉ាយ (ដោយស្លាប់)",
+  "កម្មសិទ្ធិអវិភាគ (២នាក់)",
+  "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)",
+  "អនិតិជន (ក្រោម១៨ឆ្នាំ)",
+];
+
+export const PROPERTY_TYPES: PropertyType[] = [
+  ...INDIVIDUAL_PROPERTY_TYPES,
+  "ក្រុមហ៊ុន/អង្គការ/សមាគមន៍/ផ្សេងៗ",
   "ទ្រព្យលីវ",
-  "ទ្រព្យរួមប្តីប្រពន្ធ",
   "រដ្ឋ",
   "នីតិបុគ្គលសាធារណៈផ្សេងពីរដ្ឋ",
   "ទ្រព្យវត្ត",
@@ -31,6 +50,154 @@ export const PROPERTY_TYPES: PropertyType[] = [
   "ទ្រព្យរួម",
   "ទ្រព្យផ្ទាល់ខ្លួន",
 ];
+
+export const LEGAL_ENTITY_CLASSIFICATION = "ក្រុមហ៊ុន/អង្គការ/សមាគមន៍/ផ្សេងៗ";
+
+export const LEGAL_ENTITY_KINDS = [
+  "នីតិបុគ្គល",
+  "ក្រុមហ៊ុន",
+  "អង្គការ",
+  "សមាគមន៍",
+  "រដ្ឋ",
+  "ទ្រព្យវត្ត",
+  "សហគមន៍ជនជាតិដើមភាគតិច",
+  "ផ្សេងៗ",
+] as const;
+
+export function isSingleOnlyClassification(classification?: string): boolean {
+  const c = (classification || "").trim();
+  return (
+    c === "លីវ" ||
+    c === "ទ្រព្យលីវ" ||
+    c === "អនិតិជន (ក្រោម១៨ឆ្នាំ)" ||
+    c === "រដ្ឋ" ||
+    c === "នីតិបុគ្គលសាធារណៈផ្សេងពីរដ្ឋ" ||
+    c === "ទ្រព្យវត្ត" ||
+    c === "សហគមន៍ជនជាតិដើមភាគតិច" ||
+    c === "ទ្រព្យផ្ទាល់ខ្លួន"
+  );
+}
+
+export function isCoupleLayoutClassification(classification?: string): boolean {
+  return (
+    !isSingleOnlyClassification(classification) &&
+    (classification || "").trim() !== LEGAL_ENTITY_CLASSIFICATION
+  );
+}
+
+export function hasPersonDetails(p?: PersonData | null): boolean {
+  if (!p) return false;
+  return Boolean(
+    p.id_card_number?.trim() ||
+      p.dob?.trim() ||
+      p.current_address?.trim() ||
+      p.father_name?.trim() ||
+      p.mother_name?.trim() ||
+      p.pob?.trim(),
+  );
+}
+
+export function resolvePartyPrimaryAndSpouse(
+  party?: SellerParty | BuyerParty | null,
+): {
+  primary: PersonData;
+  spouse: PersonData | null;
+  spouseName: string;
+} {
+  if (!party) {
+    return { primary: emptyPersonData(), spouse: null, spouseName: "" };
+  }
+
+  const c = (party.property_classification || "").trim();
+  const h = party.husband;
+  const w = party.wife;
+  const p = party.person;
+
+  // Wife's separate property: primary is wife, spouse is husband
+  if (c === "ទ្រព្យខាងប្រពន្ធ" || c === "ខាងប្រពន្ធ") {
+    const primary = w.full_name ? w : p.full_name ? p : h;
+    const spouse = w.full_name && h.full_name ? h : null;
+    return {
+      primary,
+      spouse,
+      spouseName: h.full_name || primary.spouse_name || "",
+    };
+  }
+
+  // Divorced or widowed: honor explicit owner_role if set, else detect from details
+  if (
+    c === "មេម៉ាយ/ ពោះម៉ាយ (ដោយលែងលះ)" ||
+    c === "មេម៉ាយ/ ពោះម៉ាយ (ដោយស្លាប់)"
+  ) {
+    if (party.owner_role === "WIFE") {
+      const owner = w.full_name ? w : p.full_name ? p : w;
+      return {
+        primary: owner,
+        spouse: null,
+        spouseName: h.full_name || owner.spouse_name || "",
+      };
+    }
+    if (party.owner_role === "HUSBAND") {
+      const owner = h.full_name ? h : p.full_name ? p : h;
+      return {
+        primary: owner,
+        spouse: null,
+        spouseName: w.full_name || owner.spouse_name || "",
+      };
+    }
+
+    const wHasDetails =
+      hasPersonDetails(w) || (Boolean(w.full_name) && !h.full_name);
+    const hHasDetails =
+      hasPersonDetails(h) || (Boolean(h.full_name) && !w.full_name);
+
+    if (wHasDetails && !hasPersonDetails(h)) {
+      return {
+        primary: w,
+        spouse: null,
+        spouseName: h.full_name || w.spouse_name || "",
+      };
+    }
+    if (hHasDetails) {
+      return {
+        primary: h,
+        spouse: null,
+        spouseName: w.full_name || h.spouse_name || "",
+      };
+    }
+    if (p.full_name) {
+      return {
+        primary: p,
+        spouse: null,
+        spouseName: p.spouse_name || "",
+      };
+    }
+  }
+
+  // Single-only classifications use party.person (fallback to husband/wife)
+  if (isSingleOnlyClassification(c)) {
+    const single = p.full_name ? p : h.full_name ? h : w;
+    return {
+      primary: single,
+      spouse: null,
+      spouseName: single.spouse_name || "",
+    };
+  }
+
+  // Default / Couple / Co-ownership / Husband's property
+  const primary = h.full_name ? h : w.full_name ? w : p;
+  const spouse =
+    primary === h && w.full_name
+      ? w
+      : primary === w && h.full_name
+        ? h
+        : null;
+  return {
+    primary,
+    spouse,
+    spouseName: spouse?.full_name || primary.spouse_name || "",
+  };
+}
 
 export const PURPOSES = [
   { key: "whole", label: "ការផ្ទេរកម្មសិទ្ធិទាំងមូល" },
@@ -125,6 +292,7 @@ export interface PersonData {
 }
 
 export interface LegalEntityData {
+  entity_type?: string;
   entity_name: string;
   charter_number: string;
   head_office_address: string;
@@ -139,7 +307,15 @@ export interface LegalEntityData {
   representative_address: string;
 }
 
-export interface SellerParty {
+export interface PartyRoleOptions {
+  owner_role?: "HUSBAND" | "WIFE";
+  has_court_verdict?: boolean;
+  has_representative?: boolean;
+  representative_name?: string;
+  representative_person?: PersonData;
+}
+
+export interface SellerParty extends PartyRoleOptions {
   seller_type: "INDIVIDUAL" | "LEGAL_ENTITY";
   property_classification: PropertyType;
   marital_status: "MARRIED" | "SINGLE";
@@ -149,7 +325,7 @@ export interface SellerParty {
   legal_entity: LegalEntityData;
 }
 
-export interface BuyerParty {
+export interface BuyerParty extends PartyRoleOptions {
   buyer_type: "INDIVIDUAL" | "LEGAL_ENTITY";
   property_classification: PropertyType;
   marital_status: "MARRIED" | "SINGLE";
@@ -206,6 +382,7 @@ export function emptyPersonData(): PersonData {
 
 export function emptyLegalEntityData(): LegalEntityData {
   return {
+    entity_type: "នីតិបុគ្គល",
     entity_name: "",
     charter_number: "",
     head_office_address: "",
@@ -226,6 +403,10 @@ export function emptySellerParty(): SellerParty {
     seller_type: "INDIVIDUAL",
     property_classification: "ទ្រព្យរួមប្តីប្រពន្ធ",
     marital_status: "MARRIED",
+    has_court_verdict: true,
+    has_representative: false,
+    representative_name: "",
+    representative_person: emptyPersonData(),
     husband: emptyPersonData(),
     wife: emptyPersonData(),
     person: emptyPersonData(),
@@ -238,6 +419,10 @@ export function emptyBuyerParty(): BuyerParty {
     buyer_type: "INDIVIDUAL",
     property_classification: "ទ្រព្យរួមប្តីប្រពន្ធ",
     marital_status: "MARRIED",
+    has_court_verdict: true,
+    has_representative: false,
+    representative_name: "",
+    representative_person: emptyPersonData(),
     person: emptyPersonData(),
     husband: emptyPersonData(),
     wife: emptyPersonData(),
@@ -496,30 +681,52 @@ export function normalizeTransferApplication(
     };
   };
 
+  const normalizeParty = <T extends SellerParty | BuyerParty>(
+    rawParty: unknown,
+    fallback: () => T,
+  ): T => {
+    const baseParty = fallback();
+    const rec =
+      typeof rawParty === "object" && rawParty !== null
+        ? (rawParty as Record<string, unknown>)
+        : {};
+    const rawLe =
+      typeof rec.legal_entity === "object" && rec.legal_entity !== null
+        ? (rec.legal_entity as Partial<LegalEntityData>)
+        : {};
+    return {
+      ...baseParty,
+      ...(rec as Partial<T>),
+      husband: cleanPerson(rec.husband as PersonData | undefined),
+      wife: cleanPerson(rec.wife as PersonData | undefined),
+      person: cleanPerson(rec.person as PersonData | undefined),
+      representative_person: cleanPerson(
+        rec.representative_person as PersonData | undefined,
+      ),
+      legal_entity: {
+        ...emptyLegalEntityData(),
+        ...rawLe,
+      },
+      property_classification:
+        typeof rec.property_classification === "string" &&
+        rec.property_classification
+          ? rec.property_classification
+          : "ទ្រព្យរួមប្តីប្រពន្ធ",
+    };
+  };
+
   const sellers =
     Array.isArray(o.sellers) && o.sellers.length > 0
-      ? o.sellers.slice(0, MAX_PARTIES).map((s) => ({
-          ...emptySellerParty(),
-          ...(typeof s === "object" && s !== null ? s : {}),
-          husband: cleanPerson((s as any)?.husband),
-          wife: cleanPerson((s as any)?.wife),
-          person: cleanPerson((s as any)?.person),
-          property_classification:
-            (s as any)?.property_classification || "ទ្រព្យរួមប្តីប្រពន្ធ",
-        }))
+      ? o.sellers
+          .slice(0, MAX_PARTIES)
+          .map((s) => normalizeParty(s, emptySellerParty))
       : [emptySellerParty()];
 
   const buyers =
     Array.isArray(o.buyers) && o.buyers.length > 0
-      ? o.buyers.slice(0, MAX_PARTIES).map((b) => ({
-          ...emptyBuyerParty(),
-          ...(typeof b === "object" && b !== null ? b : {}),
-          husband: cleanPerson((b as any)?.husband),
-          wife: cleanPerson((b as any)?.wife),
-          person: cleanPerson((b as any)?.person),
-          property_classification:
-            (b as any)?.property_classification || "ទ្រព្យរួមប្តីប្រពន្ធ",
-        }))
+      ? o.buyers
+          .slice(0, MAX_PARTIES)
+          .map((b) => normalizeParty(b, emptyBuyerParty))
       : [emptyBuyerParty()];
 
   const rawW = Array.isArray(o.witnesses) ? o.witnesses : [];

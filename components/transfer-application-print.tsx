@@ -7,6 +7,7 @@ import {
   SellerParty,
   BuyerParty,
   PersonData,
+  resolvePartyPrimaryAndSpouse,
 } from "@/lib/transfer-application-types";
 import { toKhmerDigits as kh } from "@/lib/inheritance-request-types";
 import { dateStringToKhmerLunar } from "@/lib/khmer-lunar-calendar";
@@ -218,31 +219,64 @@ function getPartyPersons(party?: SellerParty | BuyerParty) {
     };
   }
 
+  const hasActiveRep =
+    Boolean(party.has_representative) &&
+    Boolean(
+      party.representative_person?.full_name?.trim() ||
+        party.representative_name?.trim(),
+    );
+
+  if (hasActiveRep) {
+    const rep = party.representative_person;
+    return {
+      primary: {
+        name: rep?.full_name || party.representative_name || "",
+        gender: rep?.gender || "",
+        dob: rep?.dob || "",
+        pob: rep?.pob || "",
+        fatherName: rep?.father_name || "",
+        motherName: rep?.mother_name || "",
+        address: rep?.current_address || "",
+        idNumber: rep?.id_card_number || "",
+      },
+      spouse: null,
+    };
+  }
+
+  const { primary, spouse } = resolvePartyPrimaryAndSpouse(party);
+  const c = (party.property_classification || "").trim();
+  const isWifeProperty = c === "ទ្រព្យខាងប្រពន្ធ" || c === "ខាងប្រពន្ធ";
+
   if (
-    party.marital_status === "MARRIED" &&
+    (party.marital_status === "MARRIED" ||
+      c === "ទ្រព្យខាងប្តី" ||
+      isWifeProperty ||
+      c.startsWith("កម្មសិទ្ធិអវិភាគ")) &&
     (party.husband.full_name || party.wife.full_name)
   ) {
-    const h = party.husband;
-    const w = party.wife;
-    const primary = h.full_name ? h : w;
-    const spouse = h.full_name && w.full_name ? w : null;
+    const primaryDefaultGender =
+      primary === party.wife || isWifeProperty ? "ស្រី" : "ប្រុស";
+    const spouseDefaultGender =
+      spouse === party.husband ? "ប្រុស" : "ស្រី";
     return {
       primary: {
         name: primary.full_name,
-        gender: primary.gender || (primary === h ? "ប្រុស" : "ស្រី"),
+        gender: primary.gender || primaryDefaultGender,
         dob: primary.dob,
         pob: primary.pob,
         fatherName: primary.father_name,
         motherName: primary.mother_name,
         address:
           primary.current_address ||
-          (primary === h ? w.current_address : h.current_address),
+          (primary === party.husband
+            ? party.wife.current_address
+            : party.husband.current_address),
         idNumber: primary.id_card_number,
       },
       spouse: spouse
         ? {
             full_name: spouse.full_name,
-            gender: spouse.gender || "ស្រី",
+            gender: spouse.gender || spouseDefaultGender,
             dob: spouse.dob,
             pob: spouse.pob,
             father_name: spouse.father_name,
@@ -255,35 +289,37 @@ function getPartyPersons(party?: SellerParty | BuyerParty) {
     };
   }
 
-  const p = party.person.full_name
-    ? party.person
-    : party.husband.full_name
-      ? party.husband
-      : party.wife;
+  const isDivorcedOrWidowed =
+    c === "មេម៉ាយ/ ពោះម៉ាយ (ដោយលែងលះ)" ||
+    c === "មេម៉ាយ/ ពោះម៉ាយ (ដោយស្លាប់)";
+  const singleDefaultGender =
+    primary.gender || (primary === party.wife ? "ស្រី" : "");
+
   return {
     primary: {
-      name: p.full_name,
-      gender: p.gender || "",
-      dob: p.dob,
-      pob: p.pob,
-      fatherName: p.father_name,
-      motherName: p.mother_name,
-      address: p.current_address,
-      idNumber: p.id_card_number,
+      name: primary.full_name,
+      gender: singleDefaultGender,
+      dob: primary.dob,
+      pob: primary.pob,
+      fatherName: primary.father_name,
+      motherName: primary.mother_name,
+      address: primary.current_address,
+      idNumber: primary.id_card_number,
     },
-    spouse: p.spouse_name
-      ? {
-          full_name: p.spouse_name,
-          gender: "",
-          dob: "",
-          pob: "",
-          father_name: "",
-          mother_name: "",
-          current_address: "",
-          id_card_number: "",
-          nationality: "ខ្មែរ",
-        }
-      : null,
+    spouse:
+      !isDivorcedOrWidowed && primary.spouse_name
+        ? {
+            full_name: primary.spouse_name,
+            gender: "",
+            dob: "",
+            pob: "",
+            father_name: "",
+            mother_name: "",
+            current_address: "",
+            id_card_number: "",
+            nationality: "ខ្មែរ",
+          }
+        : null,
   };
 }
 
@@ -342,8 +378,18 @@ export function TransferApplicationPrint({
   const lunar = data.date ? dateStringToKhmerLunar(data.date) : null;
   const lunarLine = lunar?.officialLunarLine || lunar?.formatted || "";
 
-  const hasMultipleBuyers = data.buyers.length > 1;
-  const hasMultipleSellers = data.sellers.length > 1;
+  const hasBuyerRep = Boolean(
+    data.buyers[0]?.has_representative &&
+      (data.buyers[0]?.representative_person?.full_name?.trim() ||
+        data.buyers[0]?.representative_name?.trim()),
+  );
+  const hasSellerRep = Boolean(
+    data.sellers[0]?.has_representative &&
+      (data.sellers[0]?.representative_person?.full_name?.trim() ||
+        data.sellers[0]?.representative_name?.trim()),
+  );
+  const hasMultipleBuyers = data.buyers.length > 1 && !hasBuyerRep;
+  const hasMultipleSellers = data.sellers.length > 1 && !hasSellerRep;
 
   const showP1 = pageFilter === "all" || pageFilter === 1;
   const showP2 = pageFilter === "all" || pageFilter === 2;

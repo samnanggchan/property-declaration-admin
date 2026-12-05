@@ -58,7 +58,9 @@ import {
   WITNESS_SLOTS,
   PURPOSES,
   CAUSES,
-  PROPERTY_TYPES,
+  INDIVIDUAL_PROPERTY_TYPES,
+  LEGAL_ENTITY_CLASSIFICATION,
+  LEGAL_ENTITY_KINDS,
   LAND_USE_TYPES,
   USAGE_NATURES,
   POSSESSION_SOURCES,
@@ -79,9 +81,17 @@ import {
   emptyTransferApplication,
   createSampleTransferApplication,
   normalizeTransferApplication,
+  isCoupleLayoutClassification,
+  isSingleOnlyClassification,
 } from "@/lib/transfer-application-types";
+import {
+  findPersonByIdCard,
+  listSidePeopleCandidates,
+  normalizeIdCardForMatch,
+} from "@/lib/person-id-lookup";
 
 import { transferApplicationsApi } from "@/lib/api";
+import { resolvePartyRoleFormatting } from "@/lib/transfer-to-final-sale-deed";
 import { TransferApplicationPrint } from "./transfer-application-print";
 
 const STORAGE_KEY = "transfer_application_draft_v1";
@@ -175,8 +185,8 @@ function PropertyTypeCombobox({
   }, []);
 
   const filtered = React.useMemo(() => {
-    if (!search.trim()) return PROPERTY_TYPES;
-    return PROPERTY_TYPES.filter((item) =>
+    if (!search.trim()) return INDIVIDUAL_PROPERTY_TYPES;
+    return INDIVIDUAL_PROPERTY_TYPES.filter((item) =>
       item.toLowerCase().includes(search.toLowerCase().trim()),
     );
   }, [search]);
@@ -261,6 +271,420 @@ function PropertyTypeCombobox({
   );
 }
 
+/* ═════════════════════════ Classification Helpers & Sub-Options ═════════════════════════ */
+
+function getSpouseLabelForClassification(
+  classification?: string,
+): string | undefined {
+  switch (classification) {
+    case "ទ្រព្យខាងប្តី":
+      return "ឈ្មោះប្រពន្ធ (ជាប្តីនាង...)";
+    case "ខាងប្រពន្ធ":
+    case "ទ្រព្យខាងប្រពន្ធ":
+      return "ឈ្មោះប្តី (ជាប្រពន្ធ...)";
+    case "មេម៉ាយ/ ពោះម៉ាយ (ដោយលែងលះ)":
+      return "ឈ្មោះអតីតប្តី/ប្រពន្ធ (លែងលះពី...)";
+    case "មេម៉ាយ/ ពោះម៉ាយ (ដោយស្លាប់)":
+      return "ឈ្មោះប្តី/ប្រពន្ធ (មតកជន...)";
+    default:
+      return undefined;
+  }
+}
+
+function getCoupleCardBadges(
+  classification?: string,
+  ownerRole?: "HUSBAND" | "WIFE",
+): { husbandBadge: string; wifeBadge: string } {
+  const c = (classification || "").trim();
+  if (c === "ទ្រព្យខាងប្តី") {
+    return { husbandBadge: "ប្ដី (ម្ចាស់ទ្រព្យ)", wifeBadge: "ប្រពន្ធ" };
+  }
+  if (c === "ទ្រព្យខាងប្រពន្ធ" || c === "ខាងប្រពន្ធ") {
+    return { husbandBadge: "ប្ដី", wifeBadge: "ប្រពន្ធ (ម្ចាស់ទ្រព្យ)" };
+  }
+  if (c === "មេម៉ាយ/ ពោះម៉ាយ (ដោយលែងលះ)") {
+    return ownerRole === "WIFE"
+      ? { husbandBadge: "អតីតប្ដី", wifeBadge: "មេម៉ាយ (ម្ចាស់ទ្រព្យ)" }
+      : { husbandBadge: "ពោះម៉ាយ (ម្ចាស់ទ្រព្យ)", wifeBadge: "អតីតប្រពន្ធ" };
+  }
+  if (c === "មេម៉ាយ/ ពោះម៉ាយ (ដោយស្លាប់)") {
+    return ownerRole === "WIFE"
+      ? { husbandBadge: "ប្ដី (មតកជន)", wifeBadge: "មេម៉ាយ (ម្ចាស់ទ្រព្យ)" }
+      : { husbandBadge: "ពោះម៉ាយ (ម្ចាស់ទ្រព្យ)", wifeBadge: "ប្រពន្ធ (មតកជន)" };
+  }
+  if (c.startsWith("កម្មសិទ្ធិអវិភាគ")) {
+    return { husbandBadge: "ប្ដី / ម្ចាស់ទី១", wifeBadge: "ប្រពន្ធ / ម្ចាស់ទី២" };
+  }
+  return { husbandBadge: "ប្ដី", wifeBadge: "ប្រពន្ធ" };
+}
+
+function buildClassificationChangePatch<T extends SellerParty | BuyerParty>(
+  party: T,
+  val: string,
+): Partial<T> {
+  const isDivorcedOrWidowed =
+    val === "មេម៉ាយ/ ពោះម៉ាយ (ដោយលែងលះ)" ||
+    val === "មេម៉ាយ/ ពោះម៉ាយ (ដោយស្លាប់)";
+  const nextMarital =
+    isCoupleLayoutClassification(val) && !isDivorcedOrWidowed
+      ? "MARRIED"
+      : "SINGLE";
+
+  const nextOwnerRole: "HUSBAND" | "WIFE" | undefined =
+    val === "ទ្រព្យខាងប្រពន្ធ" || val === "ខាងប្រពន្ធ"
+      ? "WIFE"
+      : val === "ទ្រព្យខាងប្តី"
+        ? "HUSBAND"
+        : isDivorcedOrWidowed
+          ? party.owner_role ||
+            (party.wife.full_name && !party.husband.full_name
+              ? "WIFE"
+              : "HUSBAND")
+          : party.owner_role;
+
+  const basePerson = party.person.full_name ? party.person : party.husband;
+  const nextGender =
+    val === "ទ្រព្យខាងប្តី" && !basePerson.gender
+      ? "ប្រុស"
+      : (val === "ខាងប្រពន្ធ" || val === "ទ្រព្យខាងប្រពន្ធ") &&
+          !basePerson.gender
+        ? "ស្រី"
+        : basePerson.gender;
+
+  return {
+    property_classification: val,
+    marital_status: nextMarital,
+    owner_role: nextOwnerRole,
+    ...(nextGender !== basePerson.gender
+      ? {
+          person: { ...basePerson, gender: nextGender },
+          husband: { ...basePerson, gender: nextGender },
+        }
+      : {}),
+  } as Partial<T>;
+}
+
+interface PartyClassificationOptionsProps {
+  classification?: string;
+  ownerRole?: "HUSBAND" | "WIFE";
+  hasCourtVerdict?: boolean;
+  hasRepresentative?: boolean;
+  representativeName?: string;
+  representativePerson?: PersonData;
+  coOwnerCandidates: PersonData[];
+  rolePreview?: { capacityText: string; verifiedNames: string };
+  appData: TransferApplication;
+  onChange: (patch: {
+    owner_role?: "HUSBAND" | "WIFE";
+    has_court_verdict?: boolean;
+    has_representative?: boolean;
+    representative_name?: string;
+    representative_person?: PersonData;
+  }) => void;
+}
+
+function PartyClassificationOptions({
+  classification,
+  ownerRole,
+  hasCourtVerdict,
+  hasRepresentative,
+  representativeName,
+  representativePerson,
+  coOwnerCandidates,
+  rolePreview,
+  appData,
+  onChange,
+}: PartyClassificationOptionsProps) {
+  const isDivorced = classification === "មេម៉ាយ/ ពោះម៉ាយ (ដោយលែងលះ)";
+  const isWidowed = classification === "មេម៉ាយ/ ពោះម៉ាយ (ដោយស្លាប់)";
+  const isCoOwn3Plus = classification === "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)";
+  const isMinor = classification === "អនិតិជន (ក្រោម១៨ឆ្នាំ)";
+  const [repIdQuery, setRepIdQuery] = React.useState(
+    representativePerson?.id_card_number || "",
+  );
+  const [searchingId, setSearchingId] = React.useState(false);
+
+  React.useEffect(() => {
+    const currentId = representativePerson?.id_card_number || "";
+    if (currentId && currentId !== repIdQuery) {
+      setRepIdQuery(currentId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [representativePerson?.id_card_number]);
+
+  const applyRepresentativePerson = React.useCallback(
+    (matched: PersonData) => {
+      onChange({
+        representative_name: matched.full_name,
+        representative_person: matched,
+      });
+      setRepIdQuery(matched.id_card_number || "");
+      toast.success(
+        `បានចាប់ព័ត៌មានអ្នកតំណាង: ${matched.full_name || matched.id_card_number}`,
+      );
+    },
+    [onChange],
+  );
+
+  React.useEffect(() => {
+    if (!hasRepresentative && !isMinor) return;
+    const norm = normalizeIdCardForMatch(repIdQuery);
+    if (!norm.full && norm.coreDigits.length < 6) return;
+
+    const currentRepNorm = normalizeIdCardForMatch(
+      representativePerson?.id_card_number,
+    );
+    if (
+      representativePerson?.full_name &&
+      currentRepNorm.full &&
+      currentRepNorm.full === norm.full
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setSearchingId(true);
+      const found = await findPersonByIdCard(repIdQuery, appData);
+      if (!cancelled) {
+        setSearchingId(false);
+        if (found) {
+          applyRepresentativePerson(found);
+        }
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [
+    repIdQuery,
+    hasRepresentative,
+    isMinor,
+    appData,
+    representativePerson?.full_name,
+    representativePerson?.id_card_number,
+    applyRepresentativePerson,
+  ]);
+
+  const hasInteractiveControls = isDivorced || isWidowed || isCoOwn3Plus || isMinor;
+  if (!hasInteractiveControls && !rolePreview) return null;
+
+  const repPerson = representativePerson || emptyPersonData();
+  const isWifeOwner = ownerRole === "WIFE";
+
+  return (
+    <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 dark:bg-amber-950/20 dark:border-amber-900/50 p-3 space-y-2.5">
+      {(isDivorced || isWidowed) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-foreground/80">
+              តួនាទីម្ចាស់ទ្រព្យ ៖
+            </span>
+            <div className="inline-flex rounded-lg border border-border/70 bg-background p-0.5">
+              <button
+                type="button"
+                onClick={() => onChange({ owner_role: "HUSBAND" })}
+                className={cn(
+                  "px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer",
+                  !isWifeOwner
+                    ? "bg-blue-600 text-white shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                ពោះម៉ាយ (ប្ដី)
+              </button>
+              <button
+                type="button"
+                onClick={() => onChange({ owner_role: "WIFE" })}
+                className={cn(
+                  "px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer",
+                  isWifeOwner
+                    ? "bg-pink-600 text-white shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                មេម៉ាយ (ប្រពន្ធ)
+              </button>
+            </div>
+          </div>
+
+          {isDivorced && (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="font-medium text-foreground/80">
+                លក្ខខណ្ឌ ៖
+              </span>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={hasCourtVerdict !== false}
+                  onChange={() => onChange({ has_court_verdict: true })}
+                  className="size-4 rounded border-border accent-amber-600 cursor-pointer"
+                />
+                <span className="font-medium">មានសាលក្រម</span>
+              </label>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={hasCourtVerdict === false}
+                  onChange={() => onChange({ has_court_verdict: false })}
+                  className="size-4 rounded border-border accent-amber-600 cursor-pointer"
+                />
+                <span className="font-medium">គ្មានសាលក្រម</span>
+              </label>
+            </div>
+          )}
+        </div>
+      )}
+
+      {(isCoOwn3Plus || isMinor) && (
+        <div className="space-y-3">
+          <label className="inline-flex items-center gap-2 text-xs cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={Boolean(hasRepresentative)}
+              onChange={(e) =>
+                onChange({ has_representative: e.target.checked })
+              }
+              className="size-4 rounded border-border accent-blue-600 cursor-pointer"
+            />
+            <span className="font-medium">
+              {isMinor
+                ? "អ្នកតំណាង (តំណាងអាណាព្យាបាល)"
+                : "អ្នកតំណាង (ជំនួសឈ្មោះអ្នកផ្សេងដោយប្រើឈ្មោះអ្នកតំណាង)"}
+            </span>
+          </label>
+
+          {(hasRepresentative || isMinor) && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-foreground/80">
+                    វាយលេខអត្តសញ្ញាណប័ណ្ណ (ចាប់ព័ត៌មានអ្នកតំណាង)
+                  </Label>
+                  <div className="flex gap-1.5">
+                    <Input
+                      type="text"
+                      value={repIdQuery}
+                      onChange={(e) => setRepIdQuery(e.target.value)}
+                      placeholder="010352372(02)"
+                      className="h-9 rounded-xl text-xs"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={searchingId || !repIdQuery.trim()}
+                      onClick={async () => {
+                        setSearchingId(true);
+                        const found = await findPersonByIdCard(
+                          repIdQuery,
+                          appData,
+                        );
+                        setSearchingId(false);
+                        if (found) {
+                          applyRepresentativePerson(found);
+                        } else {
+                          toast.error("រកមិនឃើញព័ត៌មានតាមលេខអត្តសញ្ញាណប័ណ្ណនេះទេ");
+                        }
+                      }}
+                      className="h-9 rounded-xl text-xs shrink-0 cursor-pointer"
+                    >
+                      <SearchIcon className="size-3.5 mr-1" />
+                      {searchingId ? "កំពុងស្វែងរក..." : "ចាប់ព័ត៌មាន"}
+                    </Button>
+                  </div>
+                </div>
+
+                <Field
+                  label={
+                    isMinor
+                      ? "ឈ្មោះតំណាងអាណាព្យាបាល"
+                      : "ឈ្មោះអ្នកតំណាង"
+                  }
+                  value={representativeName || repPerson.full_name || ""}
+                  onChange={(v) =>
+                    onChange({
+                      representative_name: v,
+                      representative_person: {
+                        ...repPerson,
+                        full_name: v,
+                      },
+                    })
+                  }
+                  placeholder={
+                    isMinor
+                      ? "បញ្ចូលឈ្មោះអាណាព្យាបាល..."
+                      : "បញ្ចូលឈ្មោះអ្នកតំណាង..."
+                  }
+                />
+              </div>
+
+              {coOwnerCandidates.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="text-muted-foreground font-medium">
+                    ជ្រើសរើសពីបញ្ជី៖
+                  </span>
+                  {coOwnerCandidates.map((cand, cIdx) => (
+                    <button
+                      key={`${cand.full_name}-${cand.id_card_number}-${cIdx}`}
+                      type="button"
+                      onClick={() => applyRepresentativePerson(cand)}
+                      className="rounded-lg border border-blue-200 bg-white px-2 py-0.5 text-blue-700 hover:bg-blue-50 transition-colors cursor-pointer"
+                    >
+                      {cand.full_name}
+                      {cand.id_card_number ? ` (${cand.id_card_number})` : ""}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <PersonCard
+                title={
+                  isMinor
+                    ? "ព័ត៌មានតំណាងអាណាព្យាបាល"
+                    : "ព័ត៌មានលម្អិតអ្នកតំណាង"
+                }
+                badgeText="អ្នកតំណាង"
+                badgeColor="bg-blue-600 text-white"
+                person={repPerson}
+                onChange={(updated) =>
+                  onChange({
+                    representative_name: updated.full_name,
+                    representative_person: updated,
+                  })
+                }
+                showGenderSelect
+                appData={appData}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      {rolePreview && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-background/80 border border-border/60 px-2.5 py-1.5 text-[11px]">
+          <span>
+            <span className="text-muted-foreground">បំពេញកិច្ចនូវ៖ </span>
+            <span className="font-semibold text-foreground">
+              {rolePreview.capacityText}
+            </span>
+          </span>
+          {rolePreview.verifiedNames && (
+            <span>
+              <span className="text-muted-foreground">បានឃើញឈ្មោះ៖ </span>
+              <span className="font-semibold text-blue-700 dark:text-blue-400">
+                {rolePreview.verifiedNames}
+              </span>
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ═════════════════════════ Person Card Component ═════════════════════════ */
 
 interface PersonCardProps {
@@ -272,6 +696,8 @@ interface PersonCardProps {
   onCopyAddress?: () => void;
   copyAddressLabel?: string;
   showGenderSelect?: boolean;
+  spouseLabel?: string;
+  appData?: TransferApplication;
 }
 
 function PersonCard({
@@ -283,12 +709,55 @@ function PersonCard({
   onCopyAddress,
   copyAddressLabel = "ចម្លងអាសយដ្ឋាន",
   showGenderSelect = false,
+  spouseLabel,
+  appData,
 }: PersonCardProps) {
   const ageStr = person.dob ? calculateAgeFromDob(person.dob) : "";
+  const [matchedSuggestion, setMatchedSuggestion] =
+    React.useState<PersonData | null>(null);
 
   const patch = (p: Partial<PersonData>) => {
     onChange({ ...person, ...p });
   };
+
+  React.useEffect(() => {
+    if (!appData) return;
+    const norm = normalizeIdCardForMatch(person.id_card_number);
+    if (!norm.full && norm.coreDigits.length < 6) {
+      setMatchedSuggestion(null);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const found = await findPersonByIdCard(person.id_card_number, appData);
+      if (cancelled || !found) {
+        if (!cancelled) setMatchedSuggestion(null);
+        return;
+      }
+      // If card has no name/address yet, auto-capture all fields right away
+      if (!person.full_name.trim() && !person.current_address.trim()) {
+        onChange({
+          ...found,
+          id_card_number: person.id_card_number || found.id_card_number,
+        });
+        setMatchedSuggestion(null);
+        toast.success(`បានចាប់ព័ត៌មានតាមលេខអត្ត: ${found.full_name}`);
+        return;
+      }
+      if (found.full_name.trim() !== person.full_name.trim()) {
+        setMatchedSuggestion(found);
+      } else {
+        setMatchedSuggestion(null);
+      }
+    }, 450);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [person.id_card_number]);
 
   return (
     <div className="rounded-xl border border-border/70 bg-card p-3.5 space-y-3 shadow-2xs">
@@ -328,12 +797,33 @@ function PersonCard({
           required
         />
 
-        <Field
-          label="លេខអត្តសញ្ញាណប័ណ្ណ (ID Number)"
-          value={person.id_card_number}
-          onChange={(v) => patch({ id_card_number: v })}
-          placeholder="010352372(02)"
-        />
+        <div className="space-y-1">
+          <Field
+            label="លេខអត្តសញ្ញាណប័ណ្ណ (ID Number)"
+            value={person.id_card_number}
+            onChange={(v) => patch({ id_card_number: v })}
+            placeholder="010352372(02)"
+          />
+          {matchedSuggestion && (
+            <button
+              type="button"
+              onClick={() => {
+                onChange({
+                  ...matchedSuggestion,
+                  id_card_number:
+                    person.id_card_number || matchedSuggestion.id_card_number,
+                });
+                setMatchedSuggestion(null);
+                toast.success(
+                  `បានចាប់ព័ត៌មាន: ${matchedSuggestion.full_name}`,
+                );
+              }}
+              className="text-[11px] font-medium text-blue-600 hover:underline cursor-pointer"
+            >
+              រកឃើញ៖ {matchedSuggestion.full_name} — ចុចដើម្បីចាប់ព័ត៌មានទាំងអស់
+            </button>
+          )}
+        </div>
 
         <Field
           label={ageStr ? `ថ្ងៃខែឆ្នាំកំណើត (${ageStr})` : "ថ្ងៃខែឆ្នាំកំណើត (dd.mm.yyyy)"}
@@ -394,6 +884,16 @@ function PersonCard({
           className="sm:col-span-2"
           required
         />
+
+        {spouseLabel && (
+          <Field
+            label={spouseLabel}
+            value={person.spouse_name || ""}
+            onChange={(v) => patch({ spouse_name: v })}
+            placeholder="បញ្ចូលឈ្មោះ..."
+            className="sm:col-span-2"
+          />
+        )}
       </div>
     </div>
   );
@@ -421,11 +921,64 @@ function LegalEntityCard({ entity, onChange }: LegalEntityCardProps) {
             នីតិបុគ្គល (Legal Entity / Company)
           </span>
           <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-            ក្រុមហ៊ុន
+            {entity.entity_type || "នីតិបុគ្គល"}
           </Badge>
         </div>
 
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-purple-50/70 dark:bg-purple-950/20 border border-purple-200/70 dark:border-purple-900/40 px-2.5 py-1.5 text-[11px]">
+          <span>
+            <span className="text-muted-foreground">បំពេញកិច្ចនូវ៖ </span>
+            <span className="font-semibold text-foreground">
+              - បំពេញកិច្ចនូវទ្រព្យ{entity.entity_type?.trim() || "នីតិបុគ្គល"}
+            </span>
+          </span>
+          {entity.entity_name?.trim() && (
+            <span>
+              <span className="text-muted-foreground">បានឃើញឈ្មោះ៖ </span>
+              <span className="font-semibold text-purple-700 dark:text-purple-300">
+                {entity.entity_name.trim()}
+                {entity.representative_name?.trim()
+                  ? ` តំណាងដោយ ${entity.representative_name.trim()}`
+                  : ""}
+              </span>
+            </span>
+          )}
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label className="text-xs font-medium text-foreground/80">
+              ប្រភេទនីតិបុគ្គល (បំពេញកិច្ចនូវទ្រព្យ...)
+            </Label>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {LEGAL_ENTITY_KINDS.map((kind) => {
+                const active = (entity.entity_type || "នីតិបុគ្គល") === kind;
+                return (
+                  <button
+                    key={kind}
+                    type="button"
+                    onClick={() => patch({ entity_type: kind })}
+                    className={cn(
+                      "px-2.5 py-1 rounded-lg border text-xs transition-colors cursor-pointer",
+                      active
+                        ? "bg-purple-600 text-white border-purple-600 font-medium"
+                        : "bg-background text-foreground/80 border-border hover:bg-muted",
+                    )}
+                  >
+                    {kind}
+                  </button>
+                );
+              })}
+              <Input
+                type="text"
+                value={entity.entity_type ?? "នីតិបុគ្គល"}
+                onChange={(e) => patch({ entity_type: e.target.value })}
+                placeholder="ឬវាយបញ្ចូលប្រភេទផ្សេងៗ..."
+                className="h-7 flex-1 min-w-[160px] rounded-lg text-xs"
+              />
+            </div>
+          </div>
+
           <Field
             label="លក្ខន្តិកៈ (Charter)"
             value={entity.charter_number}
@@ -1492,13 +2045,21 @@ export function TransferApplicationForm() {
                       const displayName =
                         seller.seller_type === "LEGAL_ENTITY"
                           ? seller.legal_entity.entity_name || `ក្រុមហ៊ុនអ្នកលក់ទី ${idx + 1}`
-                          : seller.property_classification === "ទ្រព្យរួមប្តីប្រពន្ធ"
-                          ? seller.husband.full_name
-                            ? `${seller.husband.full_name} & ${seller.wife.full_name || "ប្រពន្ធ"}`
-                            : `អ្នកលក់ (ប្តីប្រពន្ធ) ទី ${idx + 1}`
-                          : seller.person.full_name ||
-                            seller.husband.full_name ||
-                            `អ្នកលក់ទី ${idx + 1}`;
+                          : seller.has_representative &&
+                              (seller.representative_person?.full_name ||
+                                seller.representative_name)
+                            ? `តំណាង៖ ${seller.representative_person?.full_name || seller.representative_name}`
+                            : isCoupleLayoutClassification(
+                                  seller.property_classification,
+                                )
+                              ? seller.husband.full_name || seller.wife.full_name
+                                ? [seller.husband.full_name, seller.wife.full_name]
+                                    .filter(Boolean)
+                                    .join(" & ")
+                                : `អ្នកលក់ (${seller.property_classification || "ប្តីប្រពន្ធ"}) ទី ${idx + 1}`
+                              : seller.person.full_name ||
+                                seller.husband.full_name ||
+                                `អ្នកលក់ទី ${idx + 1}`;
 
                       return (
                         <div
@@ -1561,7 +2122,17 @@ export function TransferApplicationForm() {
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      patchSeller(idx, { seller_type: "INDIVIDUAL" })
+                                      patchSeller(idx, {
+                                        seller_type: "INDIVIDUAL",
+                                        ...(seller.property_classification ===
+                                        LEGAL_ENTITY_CLASSIFICATION
+                                          ? {
+                                              property_classification:
+                                                "ទ្រព្យរួមប្តីប្រពន្ធ",
+                                              marital_status: "MARRIED",
+                                            }
+                                          : {}),
+                                      })
                                     }
                                     className={cn(
                                       "px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer",
@@ -1575,7 +2146,12 @@ export function TransferApplicationForm() {
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      patchSeller(idx, { seller_type: "LEGAL_ENTITY" })
+                                      patchSeller(idx, {
+                                        seller_type: "LEGAL_ENTITY",
+                                        property_classification:
+                                          LEGAL_ENTITY_CLASSIFICATION,
+                                        marital_status: "SINGLE",
+                                      })
                                     }
                                     className={cn(
                                       "px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer",
@@ -1593,51 +2169,106 @@ export function TransferApplicationForm() {
                                 <div className="space-y-3">
                                   <PropertyTypeCombobox
                                     value={seller.property_classification}
-                                    onChange={(val) =>
-                                      patchSeller(idx, {
-                                        property_classification: val,
-                                        marital_status:
-                                          val === "ទ្រព្យរួមប្តីប្រពន្ធ"
-                                            ? "MARRIED"
-                                            : "SINGLE",
-                                      })
-                                    }
+                                    onChange={(val) => {
+                                      if (val === LEGAL_ENTITY_CLASSIFICATION) {
+                                        patchSeller(idx, {
+                                          seller_type: "LEGAL_ENTITY",
+                                          property_classification: val,
+                                          marital_status: "SINGLE",
+                                        });
+                                        return;
+                                      }
+                                      patchSeller(
+                                        idx,
+                                        buildClassificationChangePatch(
+                                          seller,
+                                          val,
+                                        ),
+                                      );
+                                    }}
                                     label="ជ្រើសរើសប្រភេទទ្រព្យ"
                                     placeholder="ជ្រើសរើស ឬស្វែងរកប្រភេទទ្រព្យ..."
                                   />
 
-                                  {seller.property_classification === "ទ្រព្យរួមប្តីប្រពន្ធ" ? (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                                      <PersonCard
-                                        title="ប្ដី (Husband)"
-                                        badgeText="ប្ដី"
-                                        badgeColor="bg-blue-600 text-white"
-                                        person={seller.husband}
-                                        onChange={(p) => patchSeller(idx, { husband: p })}
-                                      />
-                                      <PersonCard
-                                        title="ប្រពន្ធ (Wife)"
-                                        badgeText="ប្រពន្ធ"
-                                        badgeColor="bg-pink-600 text-white"
-                                        person={seller.wife}
-                                        onChange={(p) => patchSeller(idx, { wife: p })}
-                                        onCopyAddress={() => {
-                                          if (seller.husband.current_address) {
-                                            patchSeller(idx, {
-                                              wife: {
-                                                ...seller.wife,
-                                                current_address:
-                                                  seller.husband.current_address,
-                                              },
-                                            });
-                                            toast.success("បានចម្លងអាសយដ្ឋានពីប្ដី");
-                                          } else {
-                                            toast.error("សូមបញ្ចូលអាសយដ្ឋានប្ដីជាមុនសិន");
-                                          }
-                                        }}
-                                        copyAddressLabel="ចម្លងអាសយដ្ឋានពីប្ដី"
-                                      />
-                                    </div>
+                                  <PartyClassificationOptions
+                                    classification={
+                                      seller.property_classification
+                                    }
+                                    ownerRole={seller.owner_role}
+                                    hasCourtVerdict={seller.has_court_verdict}
+                                    hasRepresentative={
+                                      seller.has_representative
+                                    }
+                                    representativeName={
+                                      seller.representative_name
+                                    }
+                                    representativePerson={
+                                      seller.representative_person
+                                    }
+                                    coOwnerCandidates={listSidePeopleCandidates(
+                                      data,
+                                      "sellers",
+                                    )}
+                                    rolePreview={
+                                      idx === 0
+                                        ? resolvePartyRoleFormatting(
+                                            data.sellers,
+                                            "- បំពេញកិច្ចនូវទ្រព្យរួមជាម្ចាស់សិទ្ធិអវិភាគ",
+                                          )
+                                        : undefined
+                                    }
+                                    appData={data}
+                                    onChange={(p) => patchSeller(idx, p)}
+                                  />
+
+                                  {isCoupleLayoutClassification(
+                                    seller.property_classification,
+                                  ) ? (
+                                    (() => {
+                                      const badges = getCoupleCardBadges(
+                                        seller.property_classification,
+                                        seller.owner_role,
+                                      );
+                                      return (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                                          <PersonCard
+                                            title="ប្ដី (Husband)"
+                                            badgeText={badges.husbandBadge}
+                                            badgeColor="bg-blue-600 text-white"
+                                            person={seller.husband}
+                                            onChange={(p) =>
+                                              patchSeller(idx, { husband: p })
+                                            }
+                                            appData={data}
+                                          />
+                                          <PersonCard
+                                            title="ប្រពន្ធ (Wife)"
+                                            badgeText={badges.wifeBadge}
+                                            badgeColor="bg-pink-600 text-white"
+                                            person={seller.wife}
+                                            onChange={(p) =>
+                                              patchSeller(idx, { wife: p })
+                                            }
+                                            appData={data}
+                                            onCopyAddress={() => {
+                                              if (seller.husband.current_address) {
+                                                patchSeller(idx, {
+                                                  wife: {
+                                                    ...seller.wife,
+                                                    current_address:
+                                                      seller.husband.current_address,
+                                                  },
+                                                });
+                                                toast.success("បានចម្លងអាសយដ្ឋានពីប្ដី");
+                                              } else {
+                                                toast.error("សូមបញ្ចូលអាសយដ្ឋានប្ដីជាមុនសិន");
+                                              }
+                                            }}
+                                            copyAddressLabel="ចម្លងអាសយដ្ឋានពីប្ដី"
+                                          />
+                                        </div>
+                                      );
+                                    })()
                                   ) : (
                                     <div className="pt-1">
                                       <PersonCard
@@ -1645,9 +2276,13 @@ export function TransferApplicationForm() {
                                         badgeText="ម្ចាស់កម្មសិទ្ធិទោល"
                                         badgeColor="bg-amber-600 text-white"
                                         person={
-                                          seller.person.full_name
+                                          isSingleOnlyClassification(
+                                            seller.property_classification,
+                                          ) && seller.person.full_name
                                             ? seller.person
-                                            : seller.husband
+                                            : seller.husband.full_name
+                                              ? seller.husband
+                                              : seller.person
                                         }
                                         onChange={(p) =>
                                           patchSeller(idx, {
@@ -1656,6 +2291,10 @@ export function TransferApplicationForm() {
                                           })
                                         }
                                         showGenderSelect
+                                        spouseLabel={getSpouseLabelForClassification(
+                                          seller.property_classification,
+                                        )}
+                                        appData={data}
                                       />
                                     </div>
                                   )}
@@ -1708,13 +2347,21 @@ export function TransferApplicationForm() {
                       const displayName =
                         buyer.buyer_type === "LEGAL_ENTITY"
                           ? buyer.legal_entity.entity_name || `ក្រុមហ៊ុនអ្នកទិញទី ${idx + 1}`
-                          : buyer.property_classification === "ទ្រព្យរួមប្តីប្រពន្ធ"
-                          ? buyer.husband.full_name
-                            ? `${buyer.husband.full_name} & ${buyer.wife.full_name || "ប្រពន្ធ"}`
-                            : `អ្នកទិញ (ប្តីប្រពន្ធ) ទី ${idx + 1}`
-                          : buyer.person.full_name ||
-                            buyer.husband.full_name ||
-                            `អ្នកទិញ (${buyer.property_classification || "ទោល"}) ទី ${idx + 1}`;
+                          : buyer.has_representative &&
+                              (buyer.representative_person?.full_name ||
+                                buyer.representative_name)
+                            ? `តំណាង៖ ${buyer.representative_person?.full_name || buyer.representative_name}`
+                            : isCoupleLayoutClassification(
+                                  buyer.property_classification,
+                                )
+                              ? buyer.husband.full_name || buyer.wife.full_name
+                                ? [buyer.husband.full_name, buyer.wife.full_name]
+                                    .filter(Boolean)
+                                    .join(" & ")
+                                : `អ្នកទិញ (${buyer.property_classification || "ប្តីប្រពន្ធ"}) ទី ${idx + 1}`
+                              : buyer.person.full_name ||
+                                buyer.husband.full_name ||
+                                `អ្នកទិញ (${buyer.property_classification || "ទោល"}) ទី ${idx + 1}`;
 
                       return (
                         <div
@@ -1777,7 +2424,17 @@ export function TransferApplicationForm() {
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      patchBuyer(idx, { buyer_type: "INDIVIDUAL" })
+                                      patchBuyer(idx, {
+                                        buyer_type: "INDIVIDUAL",
+                                        ...(buyer.property_classification ===
+                                        LEGAL_ENTITY_CLASSIFICATION
+                                          ? {
+                                              property_classification:
+                                                "ទ្រព្យរួមប្តីប្រពន្ធ",
+                                              marital_status: "MARRIED",
+                                            }
+                                          : {}),
+                                      })
                                     }
                                     className={cn(
                                       "px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer",
@@ -1791,7 +2448,12 @@ export function TransferApplicationForm() {
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      patchBuyer(idx, { buyer_type: "LEGAL_ENTITY" })
+                                      patchBuyer(idx, {
+                                        buyer_type: "LEGAL_ENTITY",
+                                        property_classification:
+                                          LEGAL_ENTITY_CLASSIFICATION,
+                                        marital_status: "SINGLE",
+                                      })
                                     }
                                     className={cn(
                                       "px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer",
@@ -1809,51 +2471,104 @@ export function TransferApplicationForm() {
                                 <div className="space-y-3">
                                   <PropertyTypeCombobox
                                     value={buyer.property_classification}
-                                    onChange={(val) =>
-                                      patchBuyer(idx, {
-                                        property_classification: val,
-                                        marital_status:
-                                          val === "ទ្រព្យរួមប្តីប្រពន្ធ"
-                                            ? "MARRIED"
-                                            : "SINGLE",
-                                      })
-                                    }
+                                    onChange={(val) => {
+                                      if (val === LEGAL_ENTITY_CLASSIFICATION) {
+                                        patchBuyer(idx, {
+                                          buyer_type: "LEGAL_ENTITY",
+                                          property_classification: val,
+                                          marital_status: "SINGLE",
+                                        });
+                                        return;
+                                      }
+                                      patchBuyer(
+                                        idx,
+                                        buildClassificationChangePatch(
+                                          buyer,
+                                          val,
+                                        ),
+                                      );
+                                    }}
                                     label="ជ្រើសរើសប្រភេទទ្រព្យ"
                                     placeholder="ជ្រើសរើស ឬស្វែងរកប្រភេទទ្រព្យ..."
                                   />
 
-                                  {buyer.property_classification === "ទ្រព្យរួមប្តីប្រពន្ធ" ? (
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                                      <PersonCard
-                                        title="ប្ដី (Husband)"
-                                        badgeText="ប្ដី"
-                                        badgeColor="bg-blue-600 text-white"
-                                        person={buyer.husband}
-                                        onChange={(p) => patchBuyer(idx, { husband: p })}
-                                      />
-                                      <PersonCard
-                                        title="ប្រពន្ធ (Wife)"
-                                        badgeText="ប្រពន្ធ"
-                                        badgeColor="bg-pink-600 text-white"
-                                        person={buyer.wife}
-                                        onChange={(p) => patchBuyer(idx, { wife: p })}
-                                        onCopyAddress={() => {
-                                          if (buyer.husband.current_address) {
-                                            patchBuyer(idx, {
-                                              wife: {
-                                                ...buyer.wife,
-                                                current_address:
-                                                  buyer.husband.current_address,
-                                              },
-                                            });
-                                            toast.success("បានចម្លងអាសយដ្ឋានពីប្ដី");
-                                          } else {
-                                            toast.error("សូមបញ្ចូលអាសយដ្ឋានប្ដីជាមុនសិន");
-                                          }
-                                        }}
-                                        copyAddressLabel="ចម្លងអាសយដ្ឋានពីប្ដី"
-                                      />
-                                    </div>
+                                  <PartyClassificationOptions
+                                    classification={
+                                      buyer.property_classification
+                                    }
+                                    ownerRole={buyer.owner_role}
+                                    hasCourtVerdict={buyer.has_court_verdict}
+                                    hasRepresentative={buyer.has_representative}
+                                    representativeName={
+                                      buyer.representative_name
+                                    }
+                                    representativePerson={
+                                      buyer.representative_person
+                                    }
+                                    coOwnerCandidates={listSidePeopleCandidates(
+                                      data,
+                                      "buyers",
+                                    )}
+                                    rolePreview={
+                                      idx === 0
+                                        ? resolvePartyRoleFormatting(
+                                            data.buyers,
+                                            "- បំពេញកិច្ចនូវទ្រព្យផ្ទាល់ខ្លួន",
+                                          )
+                                        : undefined
+                                    }
+                                    appData={data}
+                                    onChange={(p) => patchBuyer(idx, p)}
+                                  />
+
+                                  {isCoupleLayoutClassification(
+                                    buyer.property_classification,
+                                  ) ? (
+                                    (() => {
+                                      const badges = getCoupleCardBadges(
+                                        buyer.property_classification,
+                                        buyer.owner_role,
+                                      );
+                                      return (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                                          <PersonCard
+                                            title="ប្ដី (Husband)"
+                                            badgeText={badges.husbandBadge}
+                                            badgeColor="bg-blue-600 text-white"
+                                            person={buyer.husband}
+                                            onChange={(p) =>
+                                              patchBuyer(idx, { husband: p })
+                                            }
+                                            appData={data}
+                                          />
+                                          <PersonCard
+                                            title="ប្រពន្ធ (Wife)"
+                                            badgeText={badges.wifeBadge}
+                                            badgeColor="bg-pink-600 text-white"
+                                            person={buyer.wife}
+                                            onChange={(p) =>
+                                              patchBuyer(idx, { wife: p })
+                                            }
+                                            appData={data}
+                                            onCopyAddress={() => {
+                                              if (buyer.husband.current_address) {
+                                                patchBuyer(idx, {
+                                                  wife: {
+                                                    ...buyer.wife,
+                                                    current_address:
+                                                      buyer.husband.current_address,
+                                                  },
+                                                });
+                                                toast.success("បានចម្លងអាសយដ្ឋានពីប្ដី");
+                                              } else {
+                                                toast.error("សូមបញ្ចូលអាសយដ្ឋានប្ដីជាមុនសិន");
+                                              }
+                                            }}
+                                            copyAddressLabel="ចម្លងអាសយដ្ឋានពីប្ដី"
+                                          />
+                                        </div>
+                                      );
+                                    })()
                                   ) : (
                                     <div className="pt-1">
                                       <PersonCard
@@ -1861,9 +2576,13 @@ export function TransferApplicationForm() {
                                         badgeText="ម្ចាស់កម្មសិទ្ធិទោល"
                                         badgeColor="bg-blue-600 text-white"
                                         person={
-                                          buyer.person.full_name
+                                          isSingleOnlyClassification(
+                                            buyer.property_classification,
+                                          ) && buyer.person.full_name
                                             ? buyer.person
-                                            : buyer.husband
+                                            : buyer.husband.full_name
+                                              ? buyer.husband
+                                              : buyer.person
                                         }
                                         onChange={(p) =>
                                           patchBuyer(idx, {
@@ -1872,6 +2591,10 @@ export function TransferApplicationForm() {
                                           })
                                         }
                                         showGenderSelect
+                                        spouseLabel={getSpouseLabelForClassification(
+                                          buyer.property_classification,
+                                        )}
+                                        appData={data}
                                       />
                                     </div>
                                   )}

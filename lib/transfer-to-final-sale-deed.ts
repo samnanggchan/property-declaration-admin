@@ -8,6 +8,9 @@ import {
   SellerParty,
   BuyerParty,
   PersonData,
+  emptyPersonData,
+  isCoupleLayoutClassification,
+  resolvePartyPrimaryAndSpouse,
 } from "./transfer-application-types";
 import { toKhmerDigits as kh } from "./inheritance-request-types";
 import { calculateAgeFromDob, toArabicNum } from "./utils";
@@ -191,7 +194,9 @@ function stripAdminPrefix(val: string): string {
 function extractPartyPeople(party?: SellerParty | BuyerParty): {
   primary: PersonData | null;
   secondary: PersonData | null;
+  spouseName: string;
   isLegalEntity: boolean;
+  isRepresentativeReplaced: boolean;
   entityName: string;
   entityRegNo: string;
   entityAddress: string;
@@ -200,7 +205,9 @@ function extractPartyPeople(party?: SellerParty | BuyerParty): {
     return {
       primary: null,
       secondary: null,
+      spouseName: "",
       isLegalEntity: false,
+      isRepresentativeReplaced: false,
       entityName: "",
       entityRegNo: "",
       entityAddress: "",
@@ -213,40 +220,278 @@ function extractPartyPeople(party?: SellerParty | BuyerParty): {
     return {
       primary: null,
       secondary: null,
+      spouseName: "",
       isLegalEntity: true,
+      isRepresentativeReplaced: false,
       entityName: party.legal_entity.entity_name,
       entityRegNo: party.legal_entity.charter_number,
       entityAddress: party.legal_entity.head_office_address,
     };
   }
-  if (
-    party.marital_status === "MARRIED" &&
-    (party.husband.full_name || party.wife.full_name)
-  ) {
-    const primary = party.husband.full_name ? party.husband : party.wife;
-    const secondary =
-      party.husband.full_name && party.wife.full_name ? party.wife : null;
+
+  const c = (party.property_classification || "").trim();
+  const hasActiveRep =
+    Boolean(party.has_representative) &&
+    c !== "អនិតិជន (ក្រោម១៨ឆ្នាំ)" &&
+    Boolean(
+      party.representative_person?.full_name?.trim() ||
+        party.representative_name?.trim(),
+    );
+
+  if (hasActiveRep) {
+    const rep: PersonData = party.representative_person?.full_name?.trim()
+      ? party.representative_person
+      : {
+          ...emptyPersonData(),
+          full_name: party.representative_name || "",
+        };
     return {
-      primary,
-      secondary,
+      primary: rep,
+      secondary: null,
+      spouseName: "",
       isLegalEntity: false,
+      isRepresentativeReplaced: true,
       entityName: "",
       entityRegNo: "",
       entityAddress: "",
     };
   }
-  const single = party.person.full_name
-    ? party.person
-    : party.husband.full_name
-      ? party.husband
-      : party.wife;
+
+  const { primary, spouse, spouseName } = resolvePartyPrimaryAndSpouse(party);
+  const includeSpouseAsCoSeller =
+    c === "ទ្រព្យរួមប្តីប្រពន្ធ" ||
+    c === "ទ្រព្យរួមប្តី ប្រពន្ធ" ||
+    c.startsWith("កម្មសិទ្ធិអវិភាគ");
+
   return {
-    primary: single,
-    secondary: null,
+    primary,
+    secondary: includeSpouseAsCoSeller ? spouse : null,
+    spouseName,
     isLegalEntity: false,
+    isRepresentativeReplaced: false,
     entityName: "",
     entityRegNo: "",
     entityAddress: "",
+  };
+}
+
+function collectAllPartyNames(parties: (SellerParty | BuyerParty)[]): string[] {
+  const firstInfo = extractPartyPeople(parties[0]);
+  if (firstInfo.isRepresentativeReplaced) {
+    const repName = cleanName(firstInfo.primary?.full_name);
+    return repName ? [repName] : [];
+  }
+
+  const names: string[] = [];
+  for (const party of parties) {
+    const info = extractPartyPeople(party);
+    if (info.isLegalEntity) {
+      const entityName = info.entityName.trim();
+      if (entityName) names.push(entityName);
+      continue;
+    }
+    const p1 = cleanName(info.primary?.full_name);
+    const p2 = cleanName(info.secondary?.full_name);
+    if (p1) names.push(p1);
+    if (p2) names.push(p2);
+  }
+  return names;
+}
+
+function joinKhmerNames(names: string[]): string {
+  if (names.length === 0) return "";
+  if (names.length === 1) return names[0];
+  return `${names[0]} និង ${names.slice(1).join(" និង ")}`;
+}
+
+export function resolvePartyRoleFormatting(
+  parties: (SellerParty | BuyerParty)[],
+  fallbackCapacity: string,
+): {
+  capacityText: string;
+  verifiedNames: string;
+  statusText: string;
+  allNames: string[];
+} {
+  const allNames = collectAllPartyNames(parties);
+  const joinedNames = joinKhmerNames(allNames);
+  const p0 = parties[0];
+  if (!p0) {
+    return {
+      capacityText: fallbackCapacity,
+      verifiedNames: joinedNames,
+      statusText: "",
+      allNames,
+    };
+  }
+
+  const info = extractPartyPeople(p0);
+  const classification = (p0.property_classification || "").trim();
+  const baseName = info.isLegalEntity
+    ? info.entityName.trim()
+    : cleanName(info.primary?.full_name);
+  const spouse = cleanName(info.spouseName || info.primary?.spouse_name);
+  const gender = (info.primary?.gender || "").trim();
+  const isFemale =
+    p0.owner_role === "WIFE" ||
+    (p0.owner_role !== "HUSBAND" &&
+      (gender === "ស្រី" || info.primary === p0.wife));
+
+  // 1. Legal Entity (ក្រុមហ៊ុន/អង្គការ/សមាគមន៍/ផ្សេងៗ)
+  if (
+    info.isLegalEntity ||
+    classification === "ក្រុមហ៊ុន/អង្គការ/សមាគមន៍/ផ្សេងៗ"
+  ) {
+    const entityKind =
+      (p0.legal_entity?.entity_type || "នីតិបុគ្គល").trim() || "នីតិបុគ្គល";
+    const repName = cleanName(p0.legal_entity?.representative_name);
+    return {
+      capacityText: `- បំពេញកិច្ចនូវទ្រព្យ${entityKind}`,
+      verifiedNames: baseName
+        ? repName
+          ? `${baseName} តំណាងដោយ ${repName}`
+          : baseName
+        : "",
+      statusText: repName ? `តំណាងដោយ ${repName}` : "",
+      allNames,
+    };
+  }
+
+  // 2. Single (លីវ / ទ្រព្យលីវ)
+  if (classification === "លីវ" || classification === "ទ្រព្យលីវ") {
+    return {
+      capacityText: "- បំពេញកិច្ចនូវទ្រព្យលីវ",
+      verifiedNames: joinedNames ? `${joinedNames} (លីវ)` : "",
+      statusText: "(លីវ)",
+      allNames,
+    };
+  }
+
+  // 3. Joint Marital Property (ទ្រព្យរួមប្តីប្រពន្ធ / ទ្រព្យរួមប្តី ប្រពន្ធ)
+  if (
+    classification === "ទ្រព្យរួមប្តីប្រពន្ធ" ||
+    classification === "ទ្រព្យរួមប្តី ប្រពន្ធ"
+  ) {
+    const husbName = cleanName(p0.husband?.full_name);
+    const wifeName = cleanName(p0.wife?.full_name);
+    const coupleFormatted =
+      parties.length === 1 && husbName && wifeName
+        ? `${husbName} និងនាង ${wifeName}`
+        : joinedNames;
+    return {
+      capacityText: "- បំពេញកិច្ចនូវទ្រព្យរួមប្តីប្រពន្ធ",
+      verifiedNames: coupleFormatted ? `${coupleFormatted} (ប្តីប្រពន្ធ)` : "",
+      statusText: "",
+      allNames,
+    };
+  }
+
+  // 4. Husband's Property (ទ្រព្យខាងប្តី)
+  if (classification === "ទ្រព្យខាងប្តី") {
+    const rolePhrase = `ជាប្តីនាង${spouse ? ` ${spouse}` : ""}`;
+    return {
+      capacityText: "- បំពេញកិច្ចនូវទ្រព្យខាងប្តី",
+      verifiedNames: baseName ? `${baseName} ${rolePhrase}` : "",
+      statusText: rolePhrase,
+      allNames,
+    };
+  }
+
+  // 5. Wife's Property (ខាងប្រពន្ធ / ទ្រព្យខាងប្រពន្ធ)
+  if (classification === "ខាងប្រពន្ធ" || classification === "ទ្រព្យខាងប្រពន្ធ") {
+    const rolePhrase = `ជាប្រពន្ធ${spouse ? ` ${spouse}` : ""}`;
+    return {
+      capacityText: "- បំពេញកិច្ចនូវទ្រព្យខាងប្រពន្ធ",
+      verifiedNames: baseName ? `${baseName} ${rolePhrase}` : "",
+      statusText: rolePhrase,
+      allNames,
+    };
+  }
+
+  // 6. Divorced Widow/Widower (មេម៉ាយ/ ពោះម៉ាយ (ដោយលែងលះ))
+  if (classification === "មេម៉ាយ/ ពោះម៉ាយ (ដោយលែងលះ)") {
+    const hasVerdict = p0.has_court_verdict !== false;
+    const statusNote = hasVerdict
+      ? isFemale
+        ? `(មេម៉ាយលែងលះពី${spouse ? ` ${spouse}` : ""})`
+        : `(ពោះម៉ាយលែងលះពីនាង${spouse ? ` ${spouse}` : ""})`
+      : isFemale
+        ? `(មេម៉ាយចុះចោលពី${spouse ? ` ${spouse}` : ""})`
+        : `(ពោះម៉ាយចុះចោលពីនាង${spouse ? ` ${spouse}` : ""})`;
+    return {
+      capacityText: "- បំពេញកិច្ចនូវទ្រព្យផ្ទាល់ខ្លួន",
+      verifiedNames: baseName ? `${baseName} ${statusNote}` : "",
+      statusText: statusNote,
+      allNames,
+    };
+  }
+
+  // 7. Widowed by Death (មេម៉ាយ/ ពោះម៉ាយ (ដោយស្លាប់))
+  if (classification === "មេម៉ាយ/ ពោះម៉ាយ (ដោយស្លាប់)") {
+    const statusNote = isFemale
+      ? `(មេម៉ាយពីមតកជន${spouse ? ` ${spouse}` : ""})`
+      : `(ពោះម៉ាយពីមតកជននាង${spouse ? ` ${spouse}` : ""})`;
+    return {
+      capacityText: "- បំពេញកិច្ចនូវទ្រព្យផ្ទាល់ខ្លួន",
+      verifiedNames: baseName ? `${baseName} ${statusNote}` : "",
+      statusText: statusNote,
+      allNames,
+    };
+  }
+
+  // 8. Joint Co-Ownership (កម្មសិទ្ធិអវិភាគ (២នាក់) / (៣នាក់ឬច្រើននាក់))
+  if (
+    classification === "កម្មសិទ្ធិអវិភាគ (២នាក់)" ||
+    classification === "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)"
+  ) {
+    if (info.isRepresentativeReplaced) {
+      return {
+        capacityText: "- បំពេញកិច្ចនូវទ្រព្យអវិភាគ",
+        verifiedNames: baseName ? `${baseName} (ទ្រព្យអវិភាគ)` : "",
+        statusText: "(ទ្រព្យអវិភាគ)",
+        allNames,
+      };
+    }
+    const repName = cleanName(
+      p0.representative_person?.full_name || p0.representative_name,
+    );
+    const repSuffix =
+      classification === "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)" &&
+      p0.has_representative &&
+      repName
+        ? ` តំណាងដោយ ${repName}`
+        : "";
+    return {
+      capacityText: "- បំពេញកិច្ចនូវទ្រព្យអវិភាគ",
+      verifiedNames: joinedNames
+        ? `${joinedNames} (ទ្រព្យអវិភាគ)${repSuffix}`
+        : "",
+      statusText: `(ទ្រព្យអវិភាគ)${repSuffix}`,
+      allNames,
+    };
+  }
+
+  // 9. Minor under 18 (អនិតិជន (ក្រោម១៨ឆ្នាំ))
+  if (classification === "អនិតិជន (ក្រោម១៨ឆ្នាំ)") {
+    const repName = cleanName(
+      p0.representative_person?.full_name || p0.representative_name,
+    );
+    const guardianNote = `តំណាងអាណាព្យាបាល${repName ? ` ${repName}` : ""}`;
+    return {
+      capacityText: "- អនិតិជនស្ថិតក្រោមអំណាចអាណាព្យាបាល",
+      verifiedNames: baseName ? `${baseName} ${guardianNote}` : "",
+      statusText: guardianNote,
+      allNames,
+    };
+  }
+
+  return {
+    capacityText: classification
+      ? `- បំពេញកិច្ចនូវ${classification}`
+      : fallbackCapacity,
+    verifiedNames: joinedNames,
+    statusText: "",
+    allNames,
   };
 }
 
@@ -263,8 +508,12 @@ export function mapTransferApplicationToFinalSaleDeed(
 
   // ── 1. Sellers ──
   const s0 = extractPartyPeople(app.sellers[0]);
-  const s1 = extractPartyPeople(app.sellers[1]);
-  const secondSellerPerson = s0.secondary || s1.primary;
+  const s1 = s0.isRepresentativeReplaced
+    ? extractPartyPeople(undefined)
+    : extractPartyPeople(app.sellers[1]);
+  const secondSellerPerson = s0.isRepresentativeReplaced
+    ? null
+    : s0.secondary || s1.primary;
   const hasSecondSeller = Boolean(secondSellerPerson?.full_name);
 
   const sellerName1 = s0.isLegalEntity
@@ -293,20 +542,13 @@ export function mapTransferApplicationToFinalSaleDeed(
       }`
     : "";
 
-  const sellerClass = app.sellers[0]?.property_classification || "";
-  const sellerCapacityText =
-    ex.sellerCapacityText ||
-    (sellerClass
-      ? `- បំពេញកិច្ចនូវ${sellerClass}`
-      : "- បំពេញកិច្ចនូវទ្រព្យរួមជាម្ចាស់សិទ្ធិអវិភាគ");
-
-  const sellerNamesList: string[] = [];
-  if (sellerName1) sellerNamesList.push(sellerName1);
-  if (seller2Name) sellerNamesList.push(seller2Name);
-  const sellerVerifiedNames =
-    sellerNamesList.length > 1
-      ? `${sellerNamesList[0]} និង ${sellerNamesList.slice(1).join(" និង ")}`
-      : sellerNamesList[0] || "";
+  const sellerRole = resolvePartyRoleFormatting(
+    app.sellers,
+    "- បំពេញកិច្ចនូវទ្រព្យរួមជាម្ចាស់សិទ្ធិអវិភាគ",
+  );
+  const sellerCapacityText = ex.sellerCapacityText || sellerRole.capacityText;
+  const sellerVerifiedNames = sellerRole.verifiedNames;
+  const sellerNamesList = sellerRole.allNames;
 
   // ── 2. Buyers ──
   const b0 = extractPartyPeople(app.buyers[0]);
@@ -320,40 +562,48 @@ export function mapTransferApplicationToFinalSaleDeed(
     ? { idNumber: kh(b0.entityRegNo), idDate: "" }
     : splitIdAndDate(b0.primary?.id_card_number);
 
-  const buyerClass = app.buyers[0]?.property_classification || "";
-  const buyerCapacityText =
-    ex.buyerCapacityText ||
-    (buyerClass
-      ? `- បំពេញកិច្ចនូវ${buyerClass}`
-      : "- បំពេញកិច្ចនូវទ្រព្យផ្ទាល់ខ្លួន");
-
-  const buyerSpouseName = cleanName(b0.secondary?.full_name);
+  const buyerRole = resolvePartyRoleFormatting(
+    app.buyers,
+    "- បំពេញកិច្ចនូវទ្រព្យផ្ទាល់ខ្លួន",
+  );
+  const buyerCapacityText = ex.buyerCapacityText || buyerRole.capacityText;
   const buyerMaritalNote =
     ex.buyerStatusText ||
-    (!buyerSpouseName && b0.primary?.marital_status
+    buyerRole.statusText ||
+    (!b0.secondary?.full_name && b0.primary?.marital_status
       ? `(${b0.primary.marital_status})`
       : "");
-
-  const buyerVerifiedNames = buyerSpouseName
-    ? `${buyerName1} និង ${buyerSpouseName}`
-    : buyerMaritalNote
-      ? `${buyerName1} ${buyerMaritalNote}`.trim()
-      : buyerName1;
+  const buyerVerifiedNames = buyerRole.verifiedNames;
 
   // ── 3. Buyer Civil Status (Husband / Wife) ──
   const bParty0 = app.buyers[0];
-  const husbPerson =
-    bParty0?.marital_status === "MARRIED"
-      ? bParty0.husband
-      : b0.primary?.gender === "ស្រី"
+  const buyerUsesCoupleCards =
+    !b0.isLegalEntity &&
+    !b0.isRepresentativeReplaced &&
+    (bParty0?.marital_status === "MARRIED" ||
+      isCoupleLayoutClassification(bParty0?.property_classification));
+  const husbPerson = b0.isLegalEntity
+    ? null
+    : b0.isRepresentativeReplaced
+      ? b0.primary?.gender === "ស្រី"
         ? null
-        : b0.primary;
-  const wifePerson =
-    bParty0?.marital_status === "MARRIED"
-      ? bParty0.wife
-      : b0.primary?.gender === "ស្រី"
+        : b0.primary
+      : buyerUsesCoupleCards
+        ? bParty0.husband
+        : b0.primary?.gender === "ស្រី" || b0.primary === bParty0?.wife
+          ? null
+          : b0.primary;
+  const wifePerson = b0.isLegalEntity
+    ? null
+    : b0.isRepresentativeReplaced
+      ? b0.primary?.gender === "ស្រី"
         ? b0.primary
-        : null;
+        : null
+      : buyerUsesCoupleCards
+        ? bParty0.wife
+        : b0.primary?.gender === "ស្រី" || b0.primary === bParty0?.wife
+          ? b0.primary
+          : null;
 
   const husbPob = parseAddressParts(husbPerson?.pob);
   const wifePob = parseAddressParts(wifePerson?.pob);
@@ -504,9 +754,7 @@ export function mapTransferApplicationToFinalSaleDeed(
     certRegistrationNo: ex.certRegistrationNo,
 
     sellerSignatureNames: sellerNamesList.join("   "),
-    buyerSignatureNames: buyerSpouseName
-      ? `${buyerName1}   ${buyerSpouseName}`
-      : buyerName1,
+    buyerSignatureNames: buyerRole.allNames.join("   "),
     witnessSignatureNames: [w1Name, w2Name].filter(Boolean).join("   "),
   };
 }
