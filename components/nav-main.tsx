@@ -35,8 +35,19 @@ export function NavMain({
 }) {
   const [openItems, setOpenItems] = React.useState<Record<string, boolean>>({
     "Land Declarations": true,
+    "Transfer Application": true,
     "User Management": true,
   });
+  const [currentSearch, setCurrentSearch] = React.useState("");
+
+  React.useEffect(() => {
+    const syncSearch = () => setCurrentSearch(window.location.search || "");
+    syncSearch();
+    window.addEventListener("popstate", syncSearch);
+    return () => window.removeEventListener("popstate", syncSearch);
+  }, [currentPath]);
+
+  const currentFullUrl = currentPath ? `${currentPath}${currentSearch}` : "";
 
   const toggleOpen = (title: string) => {
     setOpenItems((prev) => ({ ...prev, [title]: !prev[title] }));
@@ -99,12 +110,25 @@ export function NavMain({
                   {isOpen && (
                     <SidebarMenuSub className="mt-1">
                       {item.items?.map((sub) => {
-                        const isSubActive = currentPath === sub.url;
+                        const hasQuery = sub.url.includes("?");
+                        const isSubActive = hasQuery
+                          ? currentFullUrl === sub.url
+                          : currentPath === sub.url && !currentSearch;
                         return (
                           <SidebarMenuSubItem key={sub.title}>
                             <SidebarMenuSubButton
                               isActive={isSubActive}
-                              render={<Link href={sub.url} />}
+                              render={
+                                <Link
+                                  href={sub.url}
+                                  onClick={() => {
+                                    const qIdx = sub.url.indexOf("?");
+                                    setCurrentSearch(
+                                      qIdx >= 0 ? sub.url.slice(qIdx) : "",
+                                    );
+                                  }}
+                                />
+                              }
                             >
                               <span>{sub.title}</span>
                             </SidebarMenuSubButton>

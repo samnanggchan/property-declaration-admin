@@ -1,24 +1,24 @@
-"use client"
+"use client";
 
-import { PrinterIcon, XIcon, PencilIcon, CheckCircle2Icon } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { A4Page } from "@/components/a4-page"
-import { printCleanDocument } from "@/lib/print-service"
+import { PrinterIcon, XIcon, PencilIcon, CheckCircle2Icon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { A4Page } from "@/components/a4-page";
+import { printCleanDocument } from "@/lib/print-service";
 import {
   LandDeclaration,
   PersonFields,
   emptyWitnessPerson,
   emptyPerson,
   emptyJoint,
-} from "@/lib/types"
-import { calculateAgeFromDob } from "@/lib/utils"
+} from "@/lib/types";
+import { calculateAgeFromDob } from "@/lib/utils";
 
 interface OfficialDeclarationDocumentProps {
-  declaration?: LandDeclaration
-  record?: LandDeclaration
-  onClose?: () => void
-  onEdit?: (declaration: LandDeclaration) => void
-  onSwitchToCertificate?: () => void
+  declaration?: LandDeclaration;
+  record?: LandDeclaration;
+  onClose?: () => void;
+  onEdit?: (declaration: LandDeclaration) => void;
+  onSwitchToCertificate?: () => void;
 }
 
 export function OfficialDeclarationDocument({
@@ -28,35 +28,37 @@ export function OfficialDeclarationDocument({
   onEdit,
   onSwitchToCertificate,
 }: OfficialDeclarationDocumentProps) {
-  const currentDoc = declaration || record
+  const currentDoc = declaration || record;
 
   const handlePrint = () => {
-    printCleanDocument("printable-document")
-  }
+    printCleanDocument("printable-document");
+  };
 
   if (!currentDoc) {
-    return null
+    return null;
   }
 
-  const joint = currentDoc.joint || emptyJoint()
+  const joint = currentDoc.joint || emptyJoint();
 
   // Parties data with clean fallbacks
-  const sellerHusband = currentDoc.seller?.husband || currentDoc.husband || emptyPerson()
-  const sellerWife = currentDoc.seller?.wife || currentDoc.wife || emptyPerson()
-  const buyerHusband = currentDoc.buyer?.husband || emptyPerson()
-  const buyerWife = currentDoc.buyer?.wife || emptyPerson()
-  const hasBuyer = Boolean(buyerHusband.name || buyerWife.name)
+  const sellerHusband =
+    currentDoc.seller?.husband || currentDoc.husband || emptyPerson();
+  const sellerWife =
+    currentDoc.seller?.wife || currentDoc.wife || emptyPerson();
+  const buyerHusband = currentDoc.buyer?.husband || emptyPerson();
+  const buyerWife = currentDoc.buyer?.wife || emptyPerson();
+  const hasBuyer = Boolean(buyerHusband.name || buyerWife.name);
 
   const renderPartyTable = (
     husband: PersonFields,
     wife: PersonFields,
     title: string,
-    badgeText: string
+    badgeText: string,
   ) => {
     const isSameAddress =
       husband.address &&
       wife.address &&
-      husband.address.trim() === wife.address.trim()
+      husband.address.trim() === wife.address.trim();
 
     return (
       <div className="mb-3">
@@ -207,8 +209,8 @@ export function OfficialDeclarationDocument({
           </table>
         </div>
       </div>
-    )
-  }
+    );
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -223,8 +225,8 @@ export function OfficialDeclarationDocument({
               លម្អិតឯកសារក្បាលដីលេខ: {currentDoc.certNumber || "—"}
             </h3>
             <p className="text-xs text-muted-foreground">
-              អ្នកលក់: {sellerHusband?.name || sellerWife?.name || "—"} | អ្នកទិញ:{" "}
-              {buyerHusband?.name || buyerWife?.name || "មិនទាន់មាន"}
+              អ្នកលក់: {sellerHusband?.name || sellerWife?.name || "—"} |
+              អ្នកទិញ: {buyerHusband?.name || buyerWife?.name || "មិនទាន់មាន"}
             </p>
           </div>
         </div>
@@ -299,11 +301,13 @@ export function OfficialDeclarationDocument({
             <p className="text-base font-bold">
               ព័ត៌មានក្បាលដីលេខ:{" "}
               <span className="font-semibold underline decoration-neutral-400 underline-offset-4">
-                {currentDoc.certNumber || "......................................."}
+                {currentDoc.certNumber ||
+                  "......................................."}
               </span>
             </p>
             <p className="mt-1 text-sm font-medium text-neutral-800">
-              {currentDoc.location || "...................................................................................................."}
+              {currentDoc.location ||
+                "...................................................................................................."}
             </p>
           </div>
 
@@ -312,7 +316,7 @@ export function OfficialDeclarationDocument({
             sellerHusband,
             sellerWife,
             "១. រូបវន្តបុគ្គល - ភាគីអ្នកលក់ (Seller / Transferor)",
-            "អ្នកលក់"
+            "អ្នកលក់",
           )}
 
           {/* Section 2: ភាគីអ្នកទិញ (Buyer) if filled */}
@@ -321,7 +325,7 @@ export function OfficialDeclarationDocument({
               buyerHusband,
               buyerWife,
               "២. រូបវន្តបុគ្គល - ភាគីអ្នកទិញ (Buyer / Transferee)",
-              "អ្នកទិញ"
+              "អ្នកទិញ",
             )}
 
           {/* Section 3: Property Details (ទ្រព្យសម្បត្តិ) */}
@@ -331,27 +335,41 @@ export function OfficialDeclarationDocument({
             </h5>
             <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
               <div className="flex items-baseline justify-between border-b border-dotted border-neutral-400 pb-1">
-                <span className="font-semibold text-neutral-800">ប្រភេទទ្រព្យ:</span>
+                <span className="font-semibold text-neutral-800">
+                  ប្រភេទទ្រព្យ:
+                </span>
                 <span className="font-medium">{joint.propertyType || "—"}</span>
               </div>
               <div className="flex items-baseline justify-between border-b border-dotted border-neutral-400 pb-1">
-                <span className="font-semibold text-neutral-800">ក្រឡាផ្ទៃ:</span>
+                <span className="font-semibold text-neutral-800">
+                  ក្រឡាផ្ទៃ:
+                </span>
                 <span className="font-medium">{joint.area || "—"}</span>
               </div>
               <div className="flex items-baseline justify-between border-b border-dotted border-neutral-400 pb-1">
-                <span className="font-semibold text-neutral-800">រូបភាពប្រើប្រាស់ដី:</span>
+                <span className="font-semibold text-neutral-800">
+                  រូបភាពប្រើប្រាស់ដី:
+                </span>
                 <span className="font-medium">{joint.landUse || "—"}</span>
               </div>
               <div className="flex items-baseline justify-between border-b border-dotted border-neutral-400 pb-1">
-                <span className="font-semibold text-neutral-800">លក្ខណៈនៃការប្រើប្រាស់:</span>
+                <span className="font-semibold text-neutral-800">
+                  លក្ខណៈនៃការប្រើប្រាស់:
+                </span>
                 <span className="font-medium">{joint.usageNature || "—"}</span>
               </div>
               <div className="flex items-baseline justify-between border-b border-dotted border-neutral-400 pb-1">
-                <span className="font-semibold text-neutral-800">ប្រភពនៃការកាន់កាប់:</span>
-                <span className="font-medium">{joint.possessionSource || "—"}</span>
+                <span className="font-semibold text-neutral-800">
+                  ប្រភពនៃការកាន់កាប់:
+                </span>
+                <span className="font-medium">
+                  {joint.possessionSource || "—"}
+                </span>
               </div>
               <div className="flex items-baseline justify-between border-b border-dotted border-neutral-400 pb-1">
-                <span className="font-semibold text-neutral-800">កាលបរិច្ឆេទ:</span>
+                <span className="font-semibold text-neutral-800">
+                  កាលបរិច្ឆេទ:
+                </span>
                 <span className="font-medium">{joint.date || "—"}</span>
               </div>
             </div>
@@ -389,12 +407,19 @@ export function OfficialDeclarationDocument({
 
             {/* 1-Person Table for Company Representative (អ្នកតំណាង ឬអ្នកគ្រប់គ្រង) matching Image 2 */}
             {(() => {
-              const rep = joint.repPerson || joint.representativePerson || emptyPerson()
+              const rep =
+                joint.repPerson || joint.representativePerson || emptyPerson();
               const hasRep = Boolean(
-                rep.name || joint.repName || rep.idNumber || rep.dob || rep.address || joint.entity || joint.charter
-              )
+                rep.name ||
+                joint.repName ||
+                rep.idNumber ||
+                rep.dob ||
+                rep.address ||
+                joint.entity ||
+                joint.charter,
+              );
 
-              if (!hasRep) return null
+              if (!hasRep) return null;
 
               return (
                 <div className="mt-3 overflow-x-auto">
@@ -405,7 +430,8 @@ export function OfficialDeclarationDocument({
                           ប្រភេទទិន្នន័យ
                         </th>
                         <th className="w-[70%] border border-neutral-800 px-3 py-1.5 text-center">
-                          អ្នកតំណាង ឬអ្នកគ្រប់គ្រង{joint.repRole ? ` (${joint.repRole})` : ""}
+                          អ្នកតំណាង ឬអ្នកគ្រប់គ្រង
+                          {joint.repRole ? ` (${joint.repRole})` : ""}
                         </th>
                       </tr>
                     </thead>
@@ -485,17 +511,27 @@ export function OfficialDeclarationDocument({
                     </tbody>
                   </table>
                 </div>
-              )
+              );
             })()}
           </div>
 
           {/* Witnesses Block (សាក្សី - ២ នាក់) matching authentic document scan & Image 2 */}
           {(() => {
-            const w1 = joint.witness1 || joint.witnesses?.[0] || joint.rep1 || joint.representatives?.[0] || emptyWitnessPerson()
-            const w2 = joint.witness2 || joint.witnesses?.[1] || joint.rep2 || joint.representatives?.[1] || emptyWitnessPerson()
+            const w1 =
+              joint.witness1 ||
+              joint.witnesses?.[0] ||
+              joint.rep1 ||
+              joint.representatives?.[0] ||
+              emptyWitnessPerson();
+            const w2 =
+              joint.witness2 ||
+              joint.witnesses?.[1] ||
+              joint.rep2 ||
+              joint.representatives?.[1] ||
+              emptyWitnessPerson();
 
-            const age1 = calculateAgeFromDob(w1.dob) || "............."
-            const age2 = calculateAgeFromDob(w2.dob) || "............."
+            const age1 = calculateAgeFromDob(w1.dob) || ".............";
+            const age2 = calculateAgeFromDob(w2.dob) || ".............";
 
             return (
               <div className="mt-4 border-t border-neutral-300 pt-3 text-xs text-neutral-800">
@@ -504,7 +540,7 @@ export function OfficialDeclarationDocument({
                 </p>
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="font-bold">សាក្សី  ឈ្មោះ:</span>
+                    <span className="font-bold">សាក្សី ឈ្មោះ:</span>
                     <span className="font-bold text-neutral-900 border-b border-dotted border-neutral-400 min-w-28 inline-block">
                       {w1.name || "...................................."}
                     </span>
@@ -514,7 +550,8 @@ export function OfficialDeclarationDocument({
                     </span>
                     <span className="font-medium">ទីលំនៅ:</span>
                     <span className="border-b border-dotted border-neutral-400 flex-1 min-w-48 inline-block">
-                      {w1.address || "......................................................."}
+                      {w1.address ||
+                        "......................................................."}
                     </span>
                   </div>
 
@@ -529,7 +566,8 @@ export function OfficialDeclarationDocument({
                     </span>
                     <span className="font-medium">ទីលំនៅ:</span>
                     <span className="border-b border-dotted border-neutral-400 flex-1 min-w-48 inline-block">
-                      {w2.address || "......................................................."}
+                      {w2.address ||
+                        "......................................................."}
                     </span>
                   </div>
 
@@ -538,31 +576,39 @@ export function OfficialDeclarationDocument({
                       {w1.idNumber && (
                         <div>
                           <span className="font-semibold">អត្ត:</span>{" "}
-                          <span className="font-mono text-neutral-900">{w1.idNumber}</span>
+                          <span className="font-mono text-neutral-900">
+                            {w1.idNumber}
+                          </span>
                         </div>
                       )}
                       {w2.idNumber && (
                         <div>
                           <span className="font-semibold">អត្ត:</span>{" "}
-                          <span className="font-mono text-neutral-900">{w2.idNumber}</span>
+                          <span className="font-mono text-neutral-900">
+                            {w2.idNumber}
+                          </span>
                         </div>
                       )}
                       {!w1.idNumber && !w2.idNumber && (
                         <div>
-                          <span className="font-semibold">អត្ត:</span> ....................................................
+                          <span className="font-semibold">អត្ត:</span>{" "}
+                          ....................................................
                         </div>
                       )}
                     </div>
                     <div className="text-right">
                       <span className="font-semibold">បញ្ជាក់ចុះលេខ...</span>{" "}
                       <span className="border-b border-dotted border-neutral-400 px-3 font-semibold text-neutral-900">
-                        {currentDoc.certNumber ? currentDoc.certNumber.split("-")[1]?.trim() || "៤៥៧៥" : "៤៥៧៥"}
+                        {currentDoc.certNumber
+                          ? currentDoc.certNumber.split("-")[1]?.trim() ||
+                            "៤៥៧៥"
+                          : "៤៥៧៥"}
                       </span>
                     </div>
                   </div>
                 </div>
               </div>
-            )
+            );
           })()}
 
           {/* Footer / Official Signatures & Stamps matching scanned document */}
@@ -600,8 +646,5 @@ export function OfficialDeclarationDocument({
         </A4Page>
       </div>
     </div>
-  )
+  );
 }
-
-// Compatibility export
-export const OfficialRecordDocument = OfficialDeclarationDocument

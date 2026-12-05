@@ -1090,6 +1090,3 @@ export function OfficialTransferApplication({
     </div>
   );
 }
-
-// Compatibility export
-export const OfficialTransferApplicationDocument = OfficialTransferApplication;

@@ -19,9 +19,7 @@ import {
 } from "@/components/ui/sidebar";
 import {
   LayoutDashboardIcon,
-  ListIcon,
   ChartBarIcon,
-  FolderIcon,
   UsersIcon,
   FileTextIcon,
   Settings2Icon,
@@ -55,6 +53,16 @@ const data = {
       title: "Transfer Application",
       url: "/transfer-application",
       icon: <FileTextIcon />,
+      items: [
+        {
+          title: "ពាក្យសុំផ្ទេរកម្មសិទ្ធិ",
+          url: "/transfer-application",
+        },
+        {
+          title: "លក់ផ្តាច់",
+          url: "/transfer-application?doc=final-sale-deed",
+        },
+      ],
     },
     {
       title: "Transfer of Perpetual Lease",
@@ -87,54 +95,6 @@ const data = {
       icon: <UsersIcon />,
     },
   ],
-  navClouds: [
-    {
-      title: "Capture",
-      icon: <FileTextIcon />,
-      isActive: true,
-      url: "#",
-      items: [
-        {
-          title: "Active Proposals",
-          url: "#",
-        },
-        {
-          title: "Archived",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Proposal",
-      icon: <FileTextIcon />,
-      url: "#",
-      items: [
-        {
-          title: "Active Proposals",
-          url: "#",
-        },
-        {
-          title: "Archived",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Prompts",
-      icon: <FileTextIcon />,
-      url: "#",
-      items: [
-        {
-          title: "Active Proposals",
-          url: "#",
-        },
-        {
-          title: "Archived",
-          url: "#",
-        },
-      ],
-    },
-  ],
   navSecondary: [
     {
       title: "Settings",
@@ -153,11 +113,6 @@ const data = {
     },
   ],
   documents: [
-    {
-      name: "Final Sale Deed",
-      url: "/final-sale-deed",
-      icon: <FileTextIcon />,
-    },
     {
       name: "Reports",
       url: "#",
