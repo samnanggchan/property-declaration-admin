@@ -32,12 +32,12 @@ function IdCardStacked({
       )}
     >
       {prefix && (
-        <span className="font-bold text-[12px] select-none shrink-0 text-black whitespace-nowrap overflow-visible">
+        <span className="text-blue-900 text-[12px] select-none shrink-0 text-black whitespace-nowrap overflow-visible">
           {prefix}
         </span>
       )}
       <div className="inline-flex flex-col items-center min-w-[76px] overflow-visible">
-        <span className="font-bold text-[12px] px-1 pb-[1px] leading-tight text-center whitespace-nowrap overflow-visible text-black">
+        <span className="text-blue-900 text-[12px] px-1 pb-[1px] leading-tight text-center whitespace-nowrap overflow-visible text-black">
           {idNumber || "\u00A0"}
         </span>
         <div className="w-full border-b border-black shrink-0 my-[1px]" />
@@ -59,7 +59,7 @@ function formatCadastralCell(val: string) {
         <span className="text-[13px] font-semibold whitespace-nowrap overflow-visible">
           {line1}
         </span>
-        <span className="text-[13px] font-bold whitespace-nowrap overflow-visible">
+        <span className="text-[13px] text-blue-900 whitespace-nowrap overflow-visible">
           {rest.join(" ")}
         </span>
       </div>
@@ -70,10 +70,10 @@ function formatCadastralCell(val: string) {
     if (rest) {
       return (
         <div className="flex flex-col items-center justify-center leading-tight overflow-visible">
-          <span className="text-[13px] font-bold whitespace-nowrap overflow-visible">
+          <span className="text-[13px] text-blue-900 whitespace-nowrap overflow-visible">
             ប័ណ្ណលេខ
           </span>
-          <span className="text-[13px] font-bold whitespace-nowrap overflow-visible">
+          <span className="text-[13px] text-blue-900 whitespace-nowrap overflow-visible">
             {rest}
           </span>
         </div>
@@ -88,7 +88,7 @@ function formatCadastralCell(val: string) {
           <span className="text-[13px] font-semibold whitespace-nowrap overflow-visible">
             ក្បាលដី
           </span>
-          <span className="text-[13px] font-bold whitespace-nowrap overflow-visible">
+          <span className="text-[13px] text-blue-900 whitespace-nowrap overflow-visible">
             {rest}
           </span>
         </div>
@@ -145,7 +145,7 @@ function WitnessLineRow({
       </span>
       <span
         className={cn(
-          "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+          "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
           fillOnly && "border-transparent",
         )}
         style={{ width: "38.5mm" }}
@@ -163,7 +163,7 @@ function WitnessLineRow({
       </span>
       <span
         className={cn(
-          "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+          "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
           fillOnly && "border-transparent",
         )}
         style={{ width: "14.5mm" }}
@@ -181,7 +181,7 @@ function WitnessLineRow({
       </span>
       <span
         className={cn(
-          "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible pr-2",
+          "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible pr-2",
           fillOnly && "border-transparent",
         )}
         style={{ width: "22.5mm" }}
@@ -199,7 +199,7 @@ function WitnessLineRow({
       </span>
       <span
         className={cn(
-          "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+          "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
           fillOnly && "border-transparent",
         )}
         style={{ width: "17.5mm" }}
@@ -217,7 +217,7 @@ function WitnessLineRow({
       </span>
       <span
         className={cn(
-          "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+          "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
           fillOnly && "border-transparent",
         )}
         style={{ width: "13.0mm" }}
@@ -283,7 +283,7 @@ export function FinalSaleDeedPrint({
         >
           <div
             className={cn(
-              "font-bold text-[15px] text-black whitespace-nowrap overflow-visible",
+              "text-blue-900 text-[15px] text-black whitespace-nowrap overflow-visible",
               fillOnly && "invisible",
             )}
           >
@@ -311,7 +311,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 flex-1 text-center font-bold text-[15px] px-1 pb-[1px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 flex-1 text-center text-blue-900 text-[15px] px-1 pb-[1px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
           >
@@ -338,7 +338,7 @@ export function FinalSaleDeedPrint({
           </h1>
           <h2
             className={cn(
-              "font-sans font-bold text-[15px] tracking-[0.22em] text-black mt-1.5",
+              "font-sans text-blue-900 text-[15px] tracking-[0.22em] text-black mt-1.5",
               fillOnly && "invisible",
             )}
           >
@@ -402,7 +402,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "51.5mm" }}
@@ -420,7 +420,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "19.5mm" }}
@@ -438,7 +438,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "17.5mm" }}
@@ -456,7 +456,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "26.5mm" }}
@@ -487,7 +487,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "52.0mm" }}
@@ -505,7 +505,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "44.5mm" }}
@@ -523,7 +523,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "45.5mm" }}
@@ -535,7 +535,7 @@ export function FinalSaleDeedPrint({
         {/* Seller Line 3: Optional 2nd Seller Info (Y ≈ 61.0mm) */}
         {data.sellerExtraLine && (
           <div
-            className="absolute flex items-baseline text-[15px] font-bold text-black pl-4 leading-normal overflow-visible"
+            className="absolute flex items-baseline text-[15px] text-blue-900 text-black pl-4 leading-normal overflow-visible"
             style={{
               top: "61.0mm",
               left: `${leftBase}mm`,
@@ -576,7 +576,7 @@ export function FinalSaleDeedPrint({
               )}
             </div>
             <div className="flex-1 text-center px-2 overflow-visible">
-              <span className="font-bold text-[13px] text-black whitespace-nowrap overflow-visible">
+              <span className="text-blue-900 text-[13px] text-black whitespace-nowrap overflow-visible">
                 {(
                   data.sellerCapacityText ||
                   (data.sellerCapacityNote
@@ -641,7 +641,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "51.0mm" }}
@@ -659,7 +659,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "21.5mm" }}
@@ -677,7 +677,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "16.5mm" }}
@@ -695,7 +695,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "28.0mm" }}
@@ -726,7 +726,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "52.0mm" }}
@@ -744,7 +744,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "44.5mm" }}
@@ -762,7 +762,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "45.5mm" }}
@@ -785,7 +785,7 @@ export function FinalSaleDeedPrint({
           <div className="flex items-center gap-2 overflow-visible">
             <span
               className={cn(
-                "font-bold text-[15px] text-black border-b border-black pb-[1px] shrink-0 mr-1 whitespace-nowrap",
+                "text-blue-900 text-[15px] text-black border-b border-black pb-[1px] shrink-0 mr-1 whitespace-nowrap",
                 fillOnly && "invisible",
               )}
             >
@@ -803,7 +803,7 @@ export function FinalSaleDeedPrint({
 
           {/* Center: Capacity Text */}
           <div className="flex-1 text-center px-2 overflow-visible">
-            <span className="font-bold text-[13px] text-black whitespace-nowrap overflow-visible">
+            <span className="text-blue-900 text-[13px] text-black whitespace-nowrap overflow-visible">
               {(
                 data.buyerCapacityText ||
                 (data.buyerCapacityNote && !data.buyerIdNumber
@@ -816,7 +816,7 @@ export function FinalSaleDeedPrint({
           {/* Right: Status / Divorced Note */}
           <div className="flex justify-end overflow-visible">
             {data.buyerStatusText ? (
-              <span className="text-[13.5px] font-bold text-black whitespace-nowrap overflow-visible">
+              <span className="text-[13.5px] text-blue-900 text-black whitespace-nowrap overflow-visible">
                 {data.buyerStatusText}
               </span>
             ) : (
@@ -839,7 +839,7 @@ export function FinalSaleDeedPrint({
           <div style={{ width: "20.5mm" }} className="text-center">
             <span
               className={cn(
-                "font-bold text-black text-[13px] whitespace-nowrap overflow-visible",
+                "text-blue-900 text-black text-[13px] whitespace-nowrap overflow-visible",
                 fillOnly && "invisible",
               )}
             >
@@ -855,7 +855,7 @@ export function FinalSaleDeedPrint({
           <div style={{ width: "23.0mm" }} className="text-center">
             <span
               className={cn(
-                "font-bold text-black text-[13px] whitespace-nowrap overflow-visible",
+                "text-blue-900 text-black text-[13px] whitespace-nowrap overflow-visible",
                 fillOnly && "invisible",
               )}
             >
@@ -885,7 +885,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "9.0mm" }}
@@ -900,7 +900,7 @@ export function FinalSaleDeedPrint({
           />
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "23.0mm" }}
@@ -930,7 +930,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "21.0mm" }}
@@ -945,7 +945,7 @@ export function FinalSaleDeedPrint({
           />
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "23.0mm" }}
@@ -975,7 +975,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "19.5mm" }}
@@ -990,7 +990,7 @@ export function FinalSaleDeedPrint({
           />
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "23.0mm" }}
@@ -1020,7 +1020,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "19.5mm" }}
@@ -1035,7 +1035,7 @@ export function FinalSaleDeedPrint({
           />
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "23.0mm" }}
@@ -1065,7 +1065,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13.5px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13.5px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "32.0mm" }}
@@ -1095,7 +1095,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13.5px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13.5px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "16.5mm" }}
@@ -1113,7 +1113,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13.5px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13.5px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "29.5mm" }}
@@ -1150,7 +1150,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13.5px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13.5px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "30.0mm" }}
@@ -1200,7 +1200,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: `${contentWidth - 24.0}mm` }}
@@ -1221,7 +1221,7 @@ export function FinalSaleDeedPrint({
         >
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: `${contentWidth}mm` }}
@@ -1257,7 +1257,7 @@ export function FinalSaleDeedPrint({
             </span>
             <span
               className={cn(
-                "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13.5px] whitespace-nowrap overflow-visible",
+                "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13.5px] whitespace-nowrap overflow-visible",
                 fillOnly && "border-transparent",
               )}
               style={{ width: "22.0mm" }}
@@ -1272,7 +1272,7 @@ export function FinalSaleDeedPrint({
           >
             <span
               className={cn(
-                "font-bold text-[15px] text-black whitespace-nowrap overflow-visible",
+                "text-blue-900 text-[15px] text-black whitespace-nowrap overflow-visible",
                 fillOnly && "invisible",
               )}
             >
@@ -1306,7 +1306,7 @@ export function FinalSaleDeedPrint({
             </span>
             <span
               className={cn(
-                "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[12px] whitespace-nowrap overflow-visible",
+                "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[12px] whitespace-nowrap overflow-visible",
                 fillOnly && "border-transparent",
               )}
               style={{ width: "20.0mm" }}
@@ -1324,7 +1324,7 @@ export function FinalSaleDeedPrint({
             </span>
             <span
               className={cn(
-                "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
+                "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
                 fillOnly && "border-transparent",
               )}
               style={{ width: "17.0mm" }}
@@ -1342,7 +1342,7 @@ export function FinalSaleDeedPrint({
             </span>
             <span
               className={cn(
-                "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
+                "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
                 fillOnly && "border-transparent",
               )}
               style={{ width: "20.0mm" }}
@@ -1367,7 +1367,7 @@ export function FinalSaleDeedPrint({
             </span>
             <span
               className={cn(
-                "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+                "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
                 fillOnly && "border-transparent",
               )}
               style={{ width: "46.5mm" }}
@@ -1402,7 +1402,7 @@ export function FinalSaleDeedPrint({
             </span>
             <span
               className={cn(
-                "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13.5px] whitespace-nowrap overflow-visible",
+                "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13.5px] whitespace-nowrap overflow-visible",
                 fillOnly && "border-transparent",
               )}
               style={{ width: "25.0mm" }}
@@ -1420,7 +1420,7 @@ export function FinalSaleDeedPrint({
             </span>
             <span
               className={cn(
-                "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
+                "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
                 fillOnly && "border-transparent",
               )}
               style={{ width: "23.0mm" }}
@@ -1438,7 +1438,7 @@ export function FinalSaleDeedPrint({
             </span>
             <span
               className={cn(
-                "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
+                "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
                 fillOnly && "border-transparent",
               )}
               style={{ width: "27.5mm" }}
@@ -1463,7 +1463,7 @@ export function FinalSaleDeedPrint({
             </span>
             <span
               className={cn(
-                "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+                "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
                 fillOnly && "border-transparent",
               )}
               style={{ width: "46.5mm" }}
@@ -1498,7 +1498,7 @@ export function FinalSaleDeedPrint({
             </span>
             <span
               className={cn(
-                "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13.5px] whitespace-nowrap overflow-visible",
+                "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13.5px] whitespace-nowrap overflow-visible",
                 fillOnly && "border-transparent",
               )}
               style={{ width: "25.0mm" }}
@@ -1516,7 +1516,7 @@ export function FinalSaleDeedPrint({
             </span>
             <span
               className={cn(
-                "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
+                "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
                 fillOnly && "border-transparent",
               )}
               style={{ width: "23.0mm" }}
@@ -1534,7 +1534,7 @@ export function FinalSaleDeedPrint({
             </span>
             <span
               className={cn(
-                "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
+                "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[13px] whitespace-nowrap overflow-visible",
                 fillOnly && "border-transparent",
               )}
               style={{ width: "27.5mm" }}
@@ -1583,7 +1583,7 @@ export function FinalSaleDeedPrint({
             </span>
             <span
               className={cn(
-                "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+                "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
                 fillOnly && "border-transparent",
               )}
               style={{ width: "45.0mm" }}
@@ -1647,7 +1647,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 flex-1 px-1 text-center font-bold pb-[1px] text-[15px]",
+              "border-b border-dotted border-black/85 flex-1 px-1 text-center text-blue-900 pb-[1px] text-[15px]",
               fillOnly && "border-transparent",
             )}
           >
@@ -1663,7 +1663,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 flex-1 px-1 text-center font-bold pb-[1px] text-[15px]",
+              "border-b border-dotted border-black/85 flex-1 px-1 text-center text-blue-900 pb-[1px] text-[15px]",
               fillOnly && "border-transparent",
             )}
           >
@@ -1688,7 +1688,7 @@ export function FinalSaleDeedPrint({
             <thead>
               <tr
                 className={cn(
-                  "border-b border-black text-center font-bold bg-neutral-50/50 h-[9.5mm]",
+                  "border-b border-black text-center text-blue-900 bg-neutral-50/50 h-[9.5mm]",
                   fillOnly && "border-transparent",
                 )}
               >
@@ -1787,13 +1787,13 @@ export function FinalSaleDeedPrint({
                 <tr
                   key={idx}
                   className={cn(
-                    "h-[12.7mm] border-b border-black last:border-b-0",
+                    "h-[12.7mm] border-b border-black last:border-b-0 text-blue-900",
                     fillOnly && "border-transparent",
                   )}
                 >
                   <td
                     className={cn(
-                      "border-r border-black px-1 text-center font-semibold align-middle truncate max-w-[120px] text-[13px]",
+                      "border-r border-black px-1 text-center align-middle truncate max-w-[120px] text-[13px]",
                       fillOnly && "border-transparent",
                     )}
                   >
@@ -1801,7 +1801,7 @@ export function FinalSaleDeedPrint({
                   </td>
                   <td
                     className={cn(
-                      "border-r border-black px-1 text-center font-semibold align-middle truncate max-w-[50px] text-[13px] pl-4",
+                      "border-r border-black px-1 text-center align-middle truncate max-w-[50px] text-[13px] pl-2",
                       fillOnly && "border-transparent",
                     )}
                   >
@@ -1809,7 +1809,7 @@ export function FinalSaleDeedPrint({
                   </td>
                   <td
                     className={cn(
-                      "border-r border-black px-1 text-center font-semibold align-middle truncate max-w-[65px] text-[13px] pl-7",
+                      "border-r border-black px-1 text-center align-middle truncate max-w-[65px] text-[13px] pl-7",
                       fillOnly && "border-transparent",
                     )}
                   >
@@ -1817,7 +1817,7 @@ export function FinalSaleDeedPrint({
                   </td>
                   <td
                     className={cn(
-                      "border-r border-black px-1 text-center font-semibold align-middle text-[13px] max-w-[65px]",
+                      "border-r border-black px-1 text-center align-middle text-[13px] max-w-[65px]",
                       fillOnly && "border-transparent",
                     )}
                   >
@@ -1878,7 +1878,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
             style={{ width: "34.0mm" }}
@@ -1896,7 +1896,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible pl-8",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible pl-8",
               fillOnly && "border-transparent",
             )}
             style={{ width: "14.5mm" }}
@@ -1914,7 +1914,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible pl-8",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible pl-8",
               fillOnly && "border-transparent",
             )}
             style={{ width: "14.5mm" }}
@@ -1932,7 +1932,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 text-center font-bold pb-[1px] text-[15px]",
+              "border-b border-dotted border-black/85 text-center text-blue-900 pb-[1px] text-[15px]",
               fillOnly && "border-transparent",
             )}
             style={{ width: "49.0mm" }}
@@ -1953,7 +1953,7 @@ export function FinalSaleDeedPrint({
         >
           <span
             className={cn(
-              "border-b border-dotted border-black/85 w-[37%] px-1 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 w-[37%] px-1 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
           >
@@ -1969,7 +1969,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 w-[48%] px-1 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 w-[48%] px-1 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
           >
@@ -2005,7 +2005,7 @@ export function FinalSaleDeedPrint({
           </span>
           <span
             className={cn(
-              "border-b border-dotted border-black/85 w-[53%] px-1 text-center font-bold pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
+              "border-b border-dotted border-black/85 w-[53%] px-1 text-center text-blue-900 pb-[1px] text-[15px] whitespace-nowrap overflow-visible",
               fillOnly && "border-transparent",
             )}
           >
@@ -2070,7 +2070,7 @@ export function FinalSaleDeedPrint({
                 fillOnly={fillOnly}
               />
             ) : data.witness1IdCard ? (
-              <span className="text-[12px] font-bold text-black">
+              <span className="text-[12px] text-blue-900 text-black">
                 {data.witness1IdCard}
               </span>
             ) : null}
@@ -2078,7 +2078,7 @@ export function FinalSaleDeedPrint({
 
           <div
             className={cn(
-              "w-[40%] text-center font-bold text-[15px] text-black whitespace-nowrap",
+              "w-[40%] text-center text-blue-900 text-[15px] text-black whitespace-nowrap",
               fillOnly && "invisible",
             )}
           >
@@ -2094,7 +2094,7 @@ export function FinalSaleDeedPrint({
                 fillOnly={fillOnly}
               />
             ) : data.witness2IdCard ? (
-              <span className="text-[12px] font-bold text-black">
+              <span className="text-[12px] text-blue-900 text-black">
                 {data.witness2IdCard}
               </span>
             ) : null}
@@ -2146,7 +2146,7 @@ export function FinalSaleDeedPrint({
             </span>
             <span
               className={cn(
-                "border-b border-dotted border-black/85 w-28 px-1 text-center font-bold pb-[1px] text-[15px]",
+                "border-b border-dotted border-black/85 w-28 px-1 text-center text-blue-900 pb-[1px] text-[15px]",
                 fillOnly && "border-transparent",
               )}
             >
@@ -2168,7 +2168,7 @@ export function FinalSaleDeedPrint({
           <div className="w-[24%] text-center">
             <span
               className={cn(
-                "font-bold text-[15px] text-black",
+                "text-blue-900 text-[15px] text-black",
                 fillOnly && "invisible",
               )}
             >
@@ -2178,7 +2178,7 @@ export function FinalSaleDeedPrint({
           <div className="w-[18%] text-center">
             <span
               className={cn(
-                "font-bold text-[15px] text-black",
+                "text-blue-900 text-[15px] text-black",
                 fillOnly && "invisible",
               )}
             >
@@ -2188,7 +2188,7 @@ export function FinalSaleDeedPrint({
           <div className="w-[28%] text-center">
             <span
               className={cn(
-                "font-bold text-[15px] text-black",
+                "text-blue-900 text-[15px] text-black",
                 fillOnly && "invisible",
               )}
             >
@@ -2198,7 +2198,7 @@ export function FinalSaleDeedPrint({
           <div className="w-[30%] text-center">
             <span
               className={cn(
-                "font-bold text-[13px] text-black block",
+                "text-blue-900 text-[13px] text-black block",
                 fillOnly && "invisible",
               )}
             >
@@ -2219,21 +2219,21 @@ export function FinalSaleDeedPrint({
         >
           {/* Seller Names: width 24% matching header column */}
           <div className="w-[20%] text-center overflow-visible">
-            <span className="text-[15px] font-bold text-black tracking-wide whitespace-nowrap overflow-visible">
+            <span className="text-[15px] text-blue-900 text-black tracking-wide whitespace-nowrap overflow-visible">
               {data.sellerSignatureNames || "ស៊ិន វិសិដ្ឋ   ស៊ិន ស៊ីថាវាត"}
             </span>
           </div>
 
           {/* Buyer Name: width 18% matching header column */}
           <div className="w-[16%] text-center overflow-visible">
-            <span className="text-[15px] font-bold text-black tracking-wide whitespace-nowrap overflow-visible">
+            <span className="text-[15px] text-blue-900 text-black tracking-wide whitespace-nowrap overflow-visible">
               {data.buyerSignatureNames || "ជង់ វិធូរ"}
             </span>
           </div>
 
           {/* Witness Names: width 28% matching header column */}
           <div className="w-[24%] text-center overflow-visible">
-            <span className="text-[15px] font-bold text-black tracking-wide whitespace-nowrap overflow-visible">
+            <span className="text-[15px] text-blue-900 text-black tracking-wide whitespace-nowrap overflow-visible">
               {data.witnessSignatureNames || "យុន សុផារ័ត្ន   សុង សឿន"}
             </span>
           </div>
