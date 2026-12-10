@@ -62,6 +62,10 @@ const data = {
           title: "លក់ផ្តាច់",
           url: "/transfer-application?doc=final-sale-deed",
         },
+        {
+          title: "ចំណែកទ្រព្យអវិភាគ",
+          url: "/transfer-application?doc=co-ownership",
+        },
       ],
     },
     {

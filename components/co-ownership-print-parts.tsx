@@ -1,0 +1,128 @@
+"use client";
+
+import * as React from "react";
+import Image from "next/image";
+import { cn, calculateAgeFromDob, toKhmerNum } from "@/lib/utils";
+import { toKhmerDigits as kh } from "@/lib/inheritance-request-types";
+import { yearOf } from "@/lib/co-ownership-types";
+import { dateStringToKhmerLunar } from "@/lib/khmer-lunar-calendar";
+
+export const KH_INDEX = ["១", "២", "៣", "៤", "៥", "៦", "៧", "៨", "៩", "១០"];
+
+export const PAGE =
+  "flex flex-col font-battambang text-[14.5px] leading-[1.45] text-neutral-950";
+export const ROW = "flex h-[7.6mm] items-baseline gap-x-1 whitespace-nowrap";
+
+export function L({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return <span className={cn("shrink-0", className)}>{children}</span>;
+}
+
+/** dotted blank. `grow` = share of the free width on the line. */
+export function D({
+  v,
+  grow = 1,
+  className,
+}: {
+  v?: string;
+  grow?: number;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "border-b-[1.2px] border-dotted border-neutral-700 px-0.5 text-center font-semibold",
+        v ? "min-w-fit whitespace-nowrap" : "min-w-0",
+        className,
+      )}
+      style={{ flex: `${grow} 1 0%` }}
+    >
+      {v || " "}
+    </span>
+  );
+}
+
+/** inline dotted blank with a minimum width (grows with long values) */
+export function W({ v, w }: { v?: string; w: string }) {
+  return (
+    <span
+      className="inline-block border-b-[1.2px] border-dotted border-neutral-700 px-0.5 text-center font-semibold"
+      style={{ minWidth: w }}
+    >
+      {v || " "}
+    </span>
+  );
+}
+
+export function KingdomHeader({ title }: { title: string }) {
+  return (
+    <div className="text-center">
+      <h1 className="font-moul text-[13pt] font-normal tracking-wide">
+        ព្រះរាជាណាចក្រកម្ពុជា
+      </h1>
+      <h2 className="mt-0.5 font-moul text-[12pt] font-normal tracking-wide">
+        ជាតិ សាសនា ព្រះមហាក្សត្រ
+      </h2>
+      <Image
+        src="/symbol-3.png"
+        alt="ornament"
+        width={160}
+        height={30}
+        unoptimized
+        className="mx-auto my-1 h-[4mm] w-auto object-contain"
+      />
+      <h3 className="mt-2 font-moul text-[13pt] font-normal underline underline-offset-[6px]">
+        {title}
+      </h3>
+    </div>
+  );
+}
+
+/** age in Khmer digits from "22.02.1980" or "1980" */
+export function ageKh(birth: string, onDate?: string): string {
+  const b = (birth || "").trim();
+  if (!b) return "";
+  if (/^\d{4}$/.test(b)) {
+    const ref = yearOf(onDate || "") || String(new Date().getFullYear());
+    const n = Number(ref) - Number(b);
+    return n > 0 ? kh(String(n)) : "";
+  }
+  const digits = calculateAgeFromDob(b).replace(/[^\d០-៩]/g, "");
+  return digits ? kh(digits) : "";
+}
+
+/** lunar parts for the "ថ្ងៃ…ខែ…ឆ្នាំ…ព.ស." line */
+export function lunarParts(date: string) {
+  const l = date ? dateStringToKhmerLunar(date) : null;
+  if (!l) return { day: "", month: "", year: "", era: "" };
+  return {
+    day: `${l.weekday.replace(/^ថ្ងៃ/, "")} ${toKhmerNum(l.lunarDay)}${l.lunarPhase}`,
+    month: l.lunarMonthName,
+    year: `${l.zodiacYear} ${l.sakYear}`,
+    era: toKhmerNum(l.buddhistEra),
+  };
+}
+
+/** "រាជធានីភ្នំពេញ" / "ភ្នំពេញ" → "រាជធានីភ្នំពេញ" */
+export function cityLabel(city: string) {
+  const c = (city || "").trim();
+  if (!c) return "រាជធានីភ្នំពេញ";
+  return /^(រាជធានី|ខេត្ត)/.test(c) ? c : c === "ភ្នំពេញ" ? `រាជធានី${c}` : `ខេត្ត${c}`;
+}
+
+/** office title at the bottom of pages 2 and 3 */
+export function OfficeTitle({ khan }: { khan: string }) {
+  return (
+    <div className="mt-1 text-center font-moul text-[11pt] font-normal leading-[1.9]">
+      <p>ប្រធានការិយាល័យរៀបចំដែនដី នគរូបនីយកម្ម</p>
+      <p>
+        សំណង់ និងសុរិយោដី ខណ្ឌ <W v={khan} w="28mm" />
+      </p>
+    </div>
+  );
+}

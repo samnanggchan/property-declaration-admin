@@ -1,0 +1,246 @@
+/**
+ * លក្ខខណ្ឌនៃចំណែកទ្រព្យអវិភាគ
+ * Several people buy one property together and write down each person's share.
+ */
+
+export const OWNER_MIN = 2;
+/** blank owner rows shown on page 1 when there is no data */
+export const OWNER_ROWS = 3;
+export const OWNER_SLOTS = 10;
+export const DRAFT_KEY = "co_ownership_draft_v1";
+
+export const PROPERTY_KINDS = ["ដី-ផ្ទះ", "ដី", "ផ្ទះ"] as const;
+
+export interface CoPerson {
+  name: string;
+  gender: "" | "ប្រុស" | "ស្រី";
+  /** a year ("1980") or a full date ("22.02.1980") */
+  birthYear: string;
+  nationality: string;
+  houseNo: string;
+  streetNo: string;
+  village: string;
+  sangkat: string;
+  khan: string;
+  city: string;
+}
+
+export interface CoOwner extends CoPerson {
+  /** this person's share, e.g. "១/៣" or "៥០%" */
+  share: string;
+  /** husband/wife who is not a co-owner – used by លិខិតបញ្ជាក់ប្រភេទទ្រព្យ */
+  spouse: CoPerson | null;
+}
+
+export interface Boundaries {
+  north: string;
+  south: string;
+  east: string;
+  west: string;
+}
+
+export interface CoOwnership {
+  id?: string;
+  owners: CoOwner[];
+
+  propertyKind: string; // ដី-ផ្ទះ
+  propertyCount: string; // ០១ កន្លែង
+  village: string;
+  sangkat: string;
+  khan: string;
+  city: string;
+  titleDeedNo: string; // វិញ្ញាបនបត្រសម្គាល់ម្ចាស់អចលនវត្ថុលេខ
+  titleDeedDate: string; // ចុះថ្ងៃទី
+  area: string; // ទំហំដី
+  propertyHouseNo: string;
+  propertyStreetNo: string;
+  boundaries: Boundaries;
+
+  /** index in owners; -1 = the last owner */
+  representativeIndex: number;
+  /** owner on លិខិតបញ្ជាក់ប្រភេទទ្រព្យ; -1 = first owner who has a spouse */
+  propertyTypeOwnerIndex: number;
+
+  date: string; // dd.mm.yyyy
+  certNo: string; // លេខ (bottom certification)
+  officialName: string; // name under "ហត្ថលេខា និងត្រាមន្ត្រីដែលបញ្ជាក់"
+}
+
+export const emptyPerson = (): CoPerson => ({
+  name: "",
+  gender: "",
+  birthYear: "",
+  nationality: "ខ្មែរ",
+  houseNo: "",
+  streetNo: "",
+  village: "",
+  sangkat: "",
+  khan: "",
+  city: "",
+});
+
+export const emptyOwner = (): CoOwner => ({
+  ...emptyPerson(),
+  share: "",
+  spouse: null,
+});
+
+export const emptyCoOwnership = (): CoOwnership => ({
+  owners: Array.from({ length: OWNER_ROWS }, emptyOwner),
+  propertyKind: "ដី-ផ្ទះ",
+  propertyCount: "1",
+  village: "",
+  sangkat: "",
+  khan: "",
+  city: "រាជធានីភ្នំពេញ",
+  titleDeedNo: "",
+  titleDeedDate: "",
+  area: "",
+  propertyHouseNo: "",
+  propertyStreetNo: "",
+  boundaries: { north: "", south: "", east: "", west: "" },
+  representativeIndex: -1,
+  propertyTypeOwnerIndex: -1,
+  date: "",
+  certNo: "",
+  officialName: "",
+});
+
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+const obj = (v: unknown) =>
+  (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+const int = (v: unknown, d: number) =>
+  typeof v === "number" && Number.isInteger(v) ? v : d;
+
+function normalizePerson(raw: unknown): CoPerson {
+  const r = obj(raw);
+  const out = emptyPerson() as unknown as Record<string, string>;
+  Object.keys(out).forEach((k) => {
+    if (typeof r[k] === "string") out[k] = r[k] as string;
+  });
+  const p = out as unknown as CoPerson;
+  if (p.gender !== "ប្រុស" && p.gender !== "ស្រី") p.gender = "";
+  return p;
+}
+
+function normalizeOwner(raw: unknown): CoOwner {
+  const r = obj(raw);
+  return {
+    ...normalizePerson(r),
+    share: str(r.share),
+    spouse: r.spouse && typeof r.spouse === "object" ? normalizePerson(r.spouse) : null,
+  };
+}
+
+/** Safe to call with anything read from localStorage / an API. */
+export function normalizeCoOwnership(raw: unknown): CoOwnership {
+  const base = emptyCoOwnership();
+  if (!raw || typeof raw !== "object") return base;
+  const r = raw as Record<string, unknown>;
+
+  const list = Array.isArray(r.owners) ? r.owners.slice(0, OWNER_SLOTS) : [];
+  const owners = list.map(normalizeOwner);
+  while (owners.length < OWNER_MIN) owners.push(emptyOwner());
+
+  return {
+    id: typeof r.id === "string" ? r.id : undefined,
+    owners,
+    propertyKind: str(r.propertyKind) || base.propertyKind,
+    propertyCount: str(r.propertyCount) || base.propertyCount,
+    village: str(r.village),
+    sangkat: str(r.sangkat),
+    khan: str(r.khan),
+    city: str(r.city) || base.city,
+    titleDeedNo: str(r.titleDeedNo),
+    titleDeedDate: str(r.titleDeedDate),
+    area: str(r.area),
+    propertyHouseNo: str(r.propertyHouseNo),
+    propertyStreetNo: str(r.propertyStreetNo),
+    boundaries: {
+      north: str(obj(r.boundaries).north),
+      south: str(obj(r.boundaries).south),
+      east: str(obj(r.boundaries).east),
+      west: str(obj(r.boundaries).west),
+    },
+    representativeIndex: int(r.representativeIndex, -1),
+    propertyTypeOwnerIndex: int(r.propertyTypeOwnerIndex, -1),
+    date: str(r.date),
+    certNo: str(r.certNo),
+    officialName: str(r.officialName),
+  };
+}
+
+/** owners that have a name (blank rows are only for the empty form) */
+export function filledOwners(c: CoOwnership): CoOwner[] {
+  return c.owners.filter((o) => o.name.trim());
+}
+
+/** representative: chosen index, else the last filled owner */
+export function representativeOf(c: CoOwnership): CoOwner | null {
+  const list = filledOwners(c);
+  if (!list.length) return null;
+  const i = c.representativeIndex;
+  return i >= 0 && i < list.length ? list[i] : list[list.length - 1];
+}
+
+/** owner for លិខិតបញ្ជាក់ប្រភេទទ្រព្យ: chosen index, else first with a spouse, else first */
+export function propertyTypeOwnerOf(c: CoOwnership): CoOwner | null {
+  const list = filledOwners(c);
+  if (!list.length) return null;
+  const i = c.propertyTypeOwnerIndex;
+  if (i >= 0 && i < list.length) return list[i];
+  return list.find((o) => o.spouse?.name) || list[0];
+}
+
+/** "22.02.1980" → "1980"; "1980" → "1980" */
+export function yearOf(value: string): string {
+  const m = (value || "").match(/(?:19|20)\d{2}/);
+  return m ? m[0] : (value || "").trim();
+}
+
+/** Fake data so you can see the layout filled in. */
+export function sampleCoOwnership(): CoOwnership {
+  const c = emptyCoOwnership();
+  const addr = {
+    houseNo: "១២E",
+    streetNo: "១៩៣",
+    village: "ចំរើនផល",
+    sangkat: "បឹងទំពុនទី១",
+    khan: "មានជ័យ",
+    city: "ភ្នំពេញ",
+  };
+  c.owners = [
+    {
+      ...emptyOwner(),
+      ...addr,
+      name: "សុខ សុភា",
+      gender: "ប្រុស",
+      birthYear: "1985",
+      share: "៥០%",
+    },
+    {
+      ...emptyOwner(),
+      ...addr,
+      name: "ជា សុភី",
+      gender: "ស្រី",
+      birthYear: "1988",
+      share: "៣០%",
+    },
+    {
+      ...emptyOwner(),
+      ...addr,
+      name: "លី វុទ្ធី",
+      gender: "ប្រុស",
+      birthYear: "1990",
+      share: "២០%",
+    },
+  ];
+  c.village = "ចំរើនផល";
+  c.sangkat = "បឹងទំពុនទី១";
+  c.khan = "មានជ័យ";
+  c.titleDeedNo = "12060201-1608";
+  c.area = "58 ម²";
+  c.date = "08.10.2026";
+  c.certNo = "០១២/២៦";
+  return c;
+}

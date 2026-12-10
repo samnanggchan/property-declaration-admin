@@ -113,19 +113,19 @@ const KHMER_MONTHS: Record<number, string> = {
   12: "ធ្នូ",
 };
 
-function cleanName(name?: string | null): string {
+export function cleanName(name?: string | null): string {
   if (!name) return "";
   return name.replace(/^[ក-អ]\.\s*/, "").trim();
 }
 
-function ageDigitsKh(dob?: string): string {
+export function ageDigitsKh(dob?: string): string {
   if (!dob) return "";
   const age = calculateAgeFromDob(dob);
   const digits = age.replace(/[^\d០-៩]/g, "").trim();
   return digits ? kh(digits) : "";
 }
 
-function birthYearKh(dob?: string): string {
+export function birthYearKh(dob?: string): string {
   if (!dob) return "";
   const norm = toArabicNum(dob.trim());
   const match = norm.match(/(\d{4})/);
@@ -141,7 +141,7 @@ function splitIdAndDate(idRaw?: string): { idNumber: string; idDate: string } {
   };
 }
 
-function parseDatePartsKh(dateStr?: string) {
+export function parseDatePartsKh(dateStr?: string) {
   if (!dateStr) return { day: "", month: "", year: "" };
   const parts = toArabicNum(dateStr.trim()).split(/[./\-\s]+/);
   if (parts.length < 3) return { day: "", month: "", year: kh(dateStr) };
@@ -156,7 +156,7 @@ function parseDatePartsKh(dateStr?: string) {
   };
 }
 
-function parseAddressParts(address?: string | null) {
+export function parseAddressParts(address?: string | null) {
   if (!address) {
     return { village: "", commune: "", district: "", province: "" };
   }
@@ -185,13 +185,13 @@ function parseAddressParts(address?: string | null) {
   };
 }
 
-function stripAdminPrefix(val: string): string {
+export function stripAdminPrefix(val: string): string {
   return val
     .replace(/^(?:សង្កាត់|ឃុំ|ខណ្ឌ|ស្រុក|ក្រុង|រាជធានី|ខេត្ត)\s*/, "")
     .trim();
 }
 
-function extractPartyPeople(party?: SellerParty | BuyerParty): {
+export function extractPartyPeople(party?: SellerParty | BuyerParty): {
   primary: PersonData | null;
   secondary: PersonData | null;
   spouseName: string;
