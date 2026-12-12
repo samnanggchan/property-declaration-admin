@@ -29,6 +29,8 @@ export interface CoPerson {
 
 export interface CoOwner extends CoPerson {
   share: number | null;
+  fractionNumerator?: number | null;
+  fractionDenominator?: number | null;
   /** husband/wife who is not a co-owner – used by លិខិតបញ្ជាក់ប្រភេទទ្រព្យ */
   spouse: CoPerson | null;
 }
@@ -85,6 +87,8 @@ export const emptyPerson = (): CoPerson => ({
 export const emptyOwner = (): CoOwner => ({
   ...emptyPerson(),
   share: null,
+  fractionNumerator: null,
+  fractionDenominator: null,
   spouse: null,
 });
 
@@ -147,6 +151,18 @@ function normalizeOwner(raw: unknown): CoOwner {
   return {
     ...normalizePerson(r),
     share,
+    fractionNumerator:
+      typeof r.fractionNumerator === "number" &&
+      Number.isInteger(r.fractionNumerator) &&
+      r.fractionNumerator >= 0
+        ? r.fractionNumerator
+        : null,
+    fractionDenominator:
+      typeof r.fractionDenominator === "number" &&
+      Number.isInteger(r.fractionDenominator) &&
+      r.fractionDenominator > 0
+        ? r.fractionDenominator
+        : null,
     spouse:
       r.spouse && typeof r.spouse === "object"
         ? normalizePerson(r.spouse)

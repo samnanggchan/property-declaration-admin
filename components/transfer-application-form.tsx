@@ -74,6 +74,7 @@ import {
   WitnessData,
   TransferApplication,
   CoOwnershipOwner,
+  ShareInputMode,
   emptyPersonData,
   emptyCoOwnershipOwner,
   emptyLegalEntityData,
@@ -88,6 +89,11 @@ import {
   formatShare,
   sharesTotal,
   isSharesValid,
+  isFractionsValid,
+  fractionNumeratorFromShare,
+  fractionNumeratorsTotal,
+  formatFraction,
+  sharePercentFromFraction,
   splitSharesEqually,
   defaultCoOwnershipShares,
 } from "@/lib/transfer-application-types";
@@ -339,9 +345,13 @@ function getCoOwnershipOwners<T extends SellerParty | BuyerParty>(
       ? [party.husband, party.wife].map((person) => ({
           ...person,
           share: null,
+          fractionNumerator: null,
         }))
       : party.person.full_name.trim()
-        ? [{ ...party.person, share: null }, emptyCoOwnershipOwner()]
+        ? [
+            { ...party.person, share: null, fractionNumerator: null },
+            emptyCoOwnershipOwner(),
+          ]
         : [emptyCoOwnershipOwner(), emptyCoOwnershipOwner()];
   const minimum =
     classification === "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)" ? 3 : 2;
@@ -374,7 +384,11 @@ function getCoOwnershipValidationError(
     const isThreeOrMore =
       party.property_classification === "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)";
     const owners = isThreeOrMore ? party.owners : party.owners.slice(0, 2);
-    if (!isSharesValid(owners)) {
+    const sharesAreValid =
+      party.shareInputMode === "fraction"
+        ? isFractionsValid(owners)
+        : isSharesValid(owners);
+    if (!sharesAreValid) {
       return `${label}: ចំណែកម្ចាស់កម្មសិទ្ធិអវិភាគត្រូវសរុបឱ្យបាន ១០០% មុនពេលរក្សាទុក ឬបោះពុម្ព។`;
     }
     if (
@@ -1086,6 +1100,7 @@ function CoOwnershipOwnersEditor({
   owners,
   classification,
   sharesTouched,
+  shareInputMode,
   representativeIndex,
   onChange,
   appData,
@@ -1093,22 +1108,30 @@ function CoOwnershipOwnersEditor({
   owners: CoOwnershipOwner[];
   classification: string;
   sharesTouched: boolean;
+  shareInputMode: ShareInputMode;
   representativeIndex: number | null;
   onChange: (
     owners: CoOwnershipOwner[],
     sharesTouched: boolean,
     representativeIndex?: number | null,
+    shareInputMode?: ShareInputMode,
   ) => void;
   appData: TransferApplication;
 }) {
   const isThreeOrMore = classification === "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)";
   const visibleOwners = isThreeOrMore ? owners : owners.slice(0, 2);
+  const denominator = visibleOwners.length;
+  const isFractionMode = shareInputMode === "fraction";
   const [openOwners, setOpenOwners] = React.useState<number[]>([0]);
   const [focusedOwnerIndex, setFocusedOwnerIndex] = React.useState<
     number | null
   >(null);
-  const total = sharesTotal(visibleOwners);
-  const valid = isSharesValid(visibleOwners);
+  const total = isFractionMode
+    ? (fractionNumeratorsTotal(visibleOwners) / denominator) * 100
+    : sharesTotal(visibleOwners);
+  const valid = isFractionMode
+    ? isFractionsValid(visibleOwners)
+    : isSharesValid(visibleOwners);
 
   const updateOwner = (index: number, patch: Partial<CoOwnershipOwner>) => {
     onChange(
@@ -1120,6 +1143,18 @@ function CoOwnershipOwnersEditor({
   };
 
   const equalizeShares = () => {
+    if (isFractionMode) {
+      const equalShares: CoOwnershipOwner[] = visibleOwners.map((owner) => ({
+        ...owner,
+        fractionNumerator: 1,
+        share: sharePercentFromFraction(1, denominator),
+      }));
+      onChange(
+        equalShares.concat(owners.slice(visibleOwners.length)),
+        true,
+      );
+      return;
+    }
     onChange(
       splitSharesEqually(visibleOwners).concat(
         owners.slice(visibleOwners.length),
@@ -1131,16 +1166,29 @@ function CoOwnershipOwnersEditor({
   const addOwner = () => {
     if (owners.length >= 10) return;
     const next = [...owners, emptyCoOwnershipOwner()];
+    const updatedOwners = isFractionMode
+      ? next.map((owner) => ({ ...owner, fractionNumerator: null }))
+      : sharesTouched
+        ? next
+        : defaultCoOwnershipShares(next);
     onChange(
-      sharesTouched ? next : defaultCoOwnershipShares(next),
+      updatedOwners,
       sharesTouched,
     );
     setOpenOwners((current) => [...current, next.length - 1]);
+    if (isFractionMode) {
+      toast.info("ចំនួនម្ចាស់បានផ្លាស់ប្តូរ សូមកំណត់ប្រភាគឡើងវិញតាមភាគបែងថ្មី។");
+    }
   };
 
   const removeOwner = (index: number) => {
     if (owners.length <= 3) return;
     const next = owners.filter((_, ownerIndex) => ownerIndex !== index);
+    const updatedOwners = isFractionMode
+      ? next.map((owner) => ({ ...owner, fractionNumerator: null }))
+      : sharesTouched
+        ? next
+        : defaultCoOwnershipShares(next);
     const nextRepresentativeIndex =
       representativeIndex === index
         ? null
@@ -1148,7 +1196,7 @@ function CoOwnershipOwnersEditor({
           ? representativeIndex - 1
           : representativeIndex;
     onChange(
-      sharesTouched ? next : defaultCoOwnershipShares(next),
+      updatedOwners,
       sharesTouched,
       nextRepresentativeIndex,
     );
@@ -1166,6 +1214,9 @@ function CoOwnershipOwnersEditor({
           ? null
           : current - 1,
     );
+    if (isFractionMode) {
+      toast.info("ចំនួនម្ចាស់បានផ្លាស់ប្តូរ សូមកំណត់ប្រភាគឡើងវិញតាមភាគបែងថ្មី។");
+    }
   };
 
   const assignRemaining = () => {
@@ -1174,6 +1225,29 @@ function CoOwnershipOwnersEditor({
       focusedOwnerIndex >= visibleOwners.length
     ) {
       toast.error("សូមជ្រើសចំណែកម្ចាស់ម្នាក់ដែលត្រូវដាក់ចំណែកនៅសល់");
+      return;
+    }
+    if (isFractionMode) {
+      const othersTotal = fractionNumeratorsTotal(
+        visibleOwners.filter((_, index) => index !== focusedOwnerIndex),
+      );
+      const remaining = denominator - othersTotal;
+      if (remaining < 0) {
+        toast.error("ប្រភាគរបស់ម្ចាស់ផ្សេងៗលើសចំណែកសរុបហើយ។");
+        return;
+      }
+      onChange(
+        owners.map((owner, index) =>
+          index === focusedOwnerIndex
+            ? {
+                ...owner,
+                fractionNumerator: remaining,
+                share: sharePercentFromFraction(remaining, denominator),
+              }
+            : owner,
+        ),
+        true,
+      );
       return;
     }
     const othersTotal = visibleOwners.reduce(
@@ -1194,25 +1268,41 @@ function CoOwnershipOwnersEditor({
     );
   };
 
-  const totalStatus = valid
-    ? {
+  const fractionTotal = fractionNumeratorsTotal(visibleOwners);
+  const totalStatus = isFractionMode
+    ? valid
+      ? {
+          className: "border-emerald-200 bg-emerald-50 text-emerald-800",
+          message: `សរុប ${formatFraction(denominator, denominator)} — ១០០% ✓`,
+        }
+      : fractionTotal < denominator
+        ? {
+            className: "border-amber-200 bg-amber-50 text-amber-800",
+            message: `សរុប ${formatFraction(fractionTotal, denominator)} — នៅខ្វះ ${formatFraction(denominator - fractionTotal, denominator)} (${formatShare(((denominator - fractionTotal) / denominator) * 100)})`,
+          }
+        : {
+            className: "border-red-200 bg-red-50 text-red-800",
+            message: `សរុប ${formatFraction(fractionTotal, denominator)} — លើស ${formatFraction(fractionTotal - denominator, denominator)} (${formatShare(((fractionTotal - denominator) / denominator) * 100)})`,
+          }
+    : valid
+      ? {
         className: "border-emerald-200 bg-emerald-50 text-emerald-800",
         message: "សរុប ១០០% ✓",
       }
-    : total < 100 - 0.001
-      ? {
-          className: "border-amber-200 bg-amber-50 text-amber-800",
-          message: `សរុប ${formatShare(total) || "០%"} — នៅខ្វះ ${formatShare(100 - total)}`,
-        }
-      : total > 100 + 0.001
+      : total < 100 - 0.001
         ? {
-          className: "border-red-200 bg-red-50 text-red-800",
-          message: `សរុប ${formatShare(total)} — លើស ${formatShare(total - 100)}`,
-        }
-        : {
-            className: "border-red-200 bg-red-50 text-red-800",
-            message: "សូមបំពេញចំណែកទាំងអស់ឱ្យបានត្រឹមត្រូវ។",
-          };
+            className: "border-amber-200 bg-amber-50 text-amber-800",
+            message: `សរុប ${formatShare(total) || "០%"} — នៅខ្វះ ${formatShare(100 - total)}`,
+          }
+        : total > 100 + 0.001
+          ? {
+              className: "border-red-200 bg-red-50 text-red-800",
+              message: `សរុប ${formatShare(total)} — លើស ${formatShare(total - 100)}`,
+            }
+          : {
+              className: "border-red-200 bg-red-50 text-red-800",
+              message: "សូមបំពេញចំណែកទាំងអស់ឱ្យបានត្រឹមត្រូវ។",
+            };
 
   return (
     <section className="space-y-3 rounded-xl border border-blue-200/80 bg-blue-50/30 p-3">
@@ -1232,6 +1322,47 @@ function CoOwnershipOwnersEditor({
             <PlusIcon className="size-3" />+ បន្ថែមម្ចាស់
           </Button>
         )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-foreground/80">
+          របៀបកំណត់ចំណែក
+        </span>
+        <div className="inline-flex rounded-lg border bg-background p-0.5">
+          <Button
+            type="button"
+            variant={isFractionMode ? "ghost" : "secondary"}
+            size="sm"
+            onClick={() => onChange(owners, sharesTouched, undefined, "percentage")}
+            className="h-7 text-[11px]"
+            aria-pressed={!isFractionMode}
+          >
+            ភាគរយ (%)
+          </Button>
+          <Button
+            type="button"
+            variant={isFractionMode ? "secondary" : "ghost"}
+            size="sm"
+            onClick={() =>
+              onChange(
+                owners.map((owner) => ({
+                  ...owner,
+                  fractionNumerator: fractionNumeratorFromShare(
+                    owner.share,
+                    denominator,
+                  ),
+                })),
+                sharesTouched,
+                undefined,
+                "fraction",
+              )
+            }
+            className="h-7 text-[11px]"
+            aria-pressed={isFractionMode}
+          >
+            ប្រភាគ (n/n)
+          </Button>
+        </div>
       </div>
 
       <div className="space-y-2">
@@ -1260,9 +1391,13 @@ function CoOwnershipOwnersEditor({
                     {owner.full_name || "មិនទាន់បញ្ចូលឈ្មោះ"}
                   </span>
                   <Badge variant="secondary" className="shrink-0 text-[10px]">
-                    {owner.share === null
-                      ? "មិនទាន់កំណត់"
-                      : formatShare(owner.share)}
+                    {isFractionMode
+                      ? typeof owner.fractionNumerator === "number"
+                        ? `${formatFraction(owner.fractionNumerator, denominator)} (${formatShare(owner.share)})`
+                        : "មិនទាន់កំណត់ប្រភាគ"
+                      : owner.share === null
+                        ? "មិនទាន់កំណត់"
+                        : formatShare(owner.share)}
                   </Badge>
                   {isOpen ? (
                     <ChevronUpIcon className="size-3.5 text-muted-foreground" />
@@ -1316,33 +1451,112 @@ function CoOwnershipOwnersEditor({
                     khmerOnlyLabels
                     appData={appData}
                   />
-                  <label className="block max-w-[220px] space-y-1">
-                    <span className="text-xs font-medium text-foreground/80">
-                      ចំណែក (%)
-                    </span>
-                    <Input
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="0.01"
-                      value={owner.share ?? ""}
-                      onFocus={() => setFocusedOwnerIndex(index)}
-                      onChange={(event) => {
-                        const raw = event.target.value;
-                        const share = raw === "" ? null : Number(raw);
-                        onChange(
-                          owners.map((current, ownerIndex) =>
-                            ownerIndex === index
-                              ? { ...current, share }
-                              : current,
-                          ),
-                          true,
-                        );
-                      }}
-                      placeholder="ឧ. ៣០"
-                      className="h-8 text-xs"
-                    />
-                  </label>
+                  {isFractionMode ? (
+                    <label className="block max-w-[240px] space-y-1">
+                      <span className="text-xs font-medium text-foreground/80">
+                        ចំណែកប្រភាគ (ភាគបែង {kh(denominator)})
+                      </span>
+                      <select
+                        value={owner.fractionNumerator ?? ""}
+                        onFocus={() => setFocusedOwnerIndex(index)}
+                        onChange={(event) => {
+                          const raw = event.target.value;
+                          const fractionNumerator =
+                            raw === "" ? null : Number(raw);
+                          onChange(
+                            owners.map((current, ownerIndex) =>
+                              ownerIndex === index
+                                ? {
+                                    ...current,
+                                    fractionNumerator,
+                                    share:
+                                      fractionNumerator === null
+                                        ? null
+                                        : sharePercentFromFraction(
+                                            fractionNumerator,
+                                            denominator,
+                                          ),
+                                  }
+                                : current,
+                            ),
+                            true,
+                          );
+                        }}
+                        className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+                      >
+                        <option value="">ជ្រើសរើសប្រភាគ</option>
+                        {Array.from(
+                          {
+                            length: Math.max(
+                              0,
+                              denominator -
+                                fractionNumeratorsTotal(
+                                  visibleOwners.filter(
+                                    (_, ownerIndex) => ownerIndex !== index,
+                                  ),
+                                ) +
+                                1,
+                            ),
+                          },
+                          (_, value) => value,
+                        ).map((numerator) => (
+                          <option key={numerator} value={numerator}>
+                            {formatFraction(numerator, denominator)} (
+                            {formatShare(
+                              sharePercentFromFraction(
+                                numerator,
+                                denominator,
+                              ),
+                            )}
+                            )
+                          </option>
+                        ))}
+                      </select>
+                      <span className="block text-[11px] text-muted-foreground">
+                        សមមូល៖{" "}
+                        {typeof owner.fractionNumerator === "number"
+                          ? formatShare(
+                              sharePercentFromFraction(
+                                owner.fractionNumerator,
+                                denominator,
+                              ),
+                            )
+                          : "មិនទាន់កំណត់"}
+                      </span>
+                    </label>
+                  ) : (
+                    <label className="block max-w-[220px] space-y-1">
+                      <span className="text-xs font-medium text-foreground/80">
+                        ចំណែក (%)
+                      </span>
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        value={owner.share ?? ""}
+                        onFocus={() => setFocusedOwnerIndex(index)}
+                        onChange={(event) => {
+                          const raw = event.target.value;
+                          const share = raw === "" ? null : Number(raw);
+                          onChange(
+                            owners.map((current, ownerIndex) =>
+                              ownerIndex === index
+                                ? {
+                                    ...current,
+                                    share,
+                                    fractionNumerator: null,
+                                  }
+                                : current,
+                            ),
+                            true,
+                          );
+                        }}
+                        placeholder="ឧ. ៣០"
+                        className="h-8 text-xs"
+                      />
+                    </label>
+                  )}
                 </div>
               )}
             </div>
@@ -2840,6 +3054,9 @@ export function TransferApplicationForm() {
                                         seller.property_classification
                                       }
                                       sharesTouched={seller.sharesTouched}
+                                      shareInputMode={
+                                        seller.shareInputMode || "percentage"
+                                      }
                                       representativeIndex={
                                         seller.representativeIndex
                                       }
@@ -2847,10 +3064,14 @@ export function TransferApplicationForm() {
                                         owners,
                                         sharesTouched,
                                         representativeIndex,
+                                        shareInputMode,
                                       ) =>
                                         patchSeller(idx, {
                                           owners,
                                           sharesTouched,
+                                          ...(shareInputMode
+                                            ? { shareInputMode }
+                                            : {}),
                                           ...(representativeIndex !== undefined
                                             ? {
                                                 representativeIndex,
@@ -3224,6 +3445,9 @@ export function TransferApplicationForm() {
                                         buyer.property_classification
                                       }
                                       sharesTouched={buyer.sharesTouched}
+                                      shareInputMode={
+                                        buyer.shareInputMode || "percentage"
+                                      }
                                       representativeIndex={
                                         buyer.representativeIndex
                                       }
@@ -3231,10 +3455,14 @@ export function TransferApplicationForm() {
                                         owners,
                                         sharesTouched,
                                         representativeIndex,
+                                        shareInputMode,
                                       ) =>
                                         patchBuyer(idx, {
                                           owners,
                                           sharesTouched,
+                                          ...(shareInputMode
+                                            ? { shareInputMode }
+                                            : {}),
                                           ...(representativeIndex !== undefined
                                             ? {
                                                 representativeIndex,

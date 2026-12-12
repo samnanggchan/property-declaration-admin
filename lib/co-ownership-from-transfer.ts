@@ -11,6 +11,7 @@ import {
   BuyerParty,
   PersonData,
   TransferApplication,
+  isFractionsValid,
   resolvePartyPrimaryAndSpouse,
 } from "./transfer-application-types";
 import {
@@ -63,10 +64,20 @@ function partyOwners(party: BuyerParty): CoOwner[] {
       classification === "កម្មសិទ្ធិអវិភាគ (២នាក់)"
         ? party.owners.slice(0, 2)
         : party.owners.slice(0, OWNER_SLOTS);
+    const fractionsValid =
+      party.shareInputMode !== "fraction" || isFractionsValid(owners);
     return owners.map((owner) => ({
       ...emptyOwner(),
       ...toPerson(owner),
-      share: owner.share,
+      share: fractionsValid ? owner.share : null,
+      fractionNumerator:
+        fractionsValid && party.shareInputMode === "fraction"
+          ? owner.fractionNumerator ?? null
+          : null,
+      fractionDenominator:
+        fractionsValid && party.shareInputMode === "fraction"
+          ? owners.length
+          : null,
     }));
   }
   const { primary, spouse, spouseName } = resolvePartyPrimaryAndSpouse(party);

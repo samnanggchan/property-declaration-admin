@@ -289,7 +289,10 @@ export interface PersonData {
 
 export interface CoOwnershipOwner extends PersonData {
   share: number | null;
+  fractionNumerator?: number | null;
 }
+
+export type ShareInputMode = "percentage" | "fraction";
 
 export function splitSharesEqually<T extends { share: number | null }>(
   owners: T[],
@@ -315,8 +318,86 @@ export function defaultCoOwnershipShares<T extends { share: number | null }>(
   }));
 }
 
+export function sharePercentFromFraction(
+  numerator: number,
+  denominator: number,
+): number {
+  if (
+    !Number.isInteger(numerator) ||
+    !Number.isInteger(denominator) ||
+    denominator < 1 ||
+    numerator < 0 ||
+    numerator > denominator
+  ) {
+    return 0;
+  }
+  return Number(((numerator / denominator) * 100).toFixed(6));
+}
+
+export function fractionNumeratorFromShare(
+  share: number | null,
+  denominator: number,
+): number | null {
+  if (
+    share === null ||
+    !Number.isFinite(share) ||
+    !Number.isInteger(denominator) ||
+    denominator < 1
+  ) {
+    return null;
+  }
+  const numerator = Math.round((share / 100) * denominator);
+  return Math.abs(sharePercentFromFraction(numerator, denominator) - share) <=
+    0.001
+    ? numerator
+    : null;
+}
+
+export function fractionNumeratorsTotal<
+  T extends { fractionNumerator?: number | null },
+>(owners: T[]): number {
+  return owners.reduce(
+    (total, owner) =>
+      total +
+      (typeof owner.fractionNumerator === "number" &&
+      Number.isInteger(owner.fractionNumerator)
+        ? owner.fractionNumerator
+        : 0),
+    0,
+  );
+}
+
+export function isFractionsValid<
+  T extends { fractionNumerator?: number | null },
+>(owners: T[]): boolean {
+  const denominator = owners.length;
+  return (
+    denominator >= 2 &&
+    denominator <= 10 &&
+    owners.every(
+      (owner) =>
+        typeof owner.fractionNumerator === "number" &&
+        Number.isInteger(owner.fractionNumerator) &&
+        owner.fractionNumerator >= 0 &&
+        owner.fractionNumerator <= denominator,
+    ) &&
+    fractionNumeratorsTotal(owners) === denominator
+  );
+}
+
+export function formatFraction(numerator: number, denominator: number): string {
+  if (
+    !Number.isInteger(numerator) ||
+    !Number.isInteger(denominator) ||
+    denominator < 1
+  ) {
+    return "";
+  }
+  return `${toKhmerDigits(String(numerator))}/${toKhmerDigits(String(denominator))}`;
+}
+
 export function emptyCoOwnershipOwner(): CoOwnershipOwner {
-  return { ...emptyPersonData(), share: null };
+  return { ...emptyPersonData(), share: null, fractionNumerator: null };
 }
 
 export function formatShare(value: number | null): string {
@@ -377,6 +458,7 @@ export interface PartyRoleOptions {
   owners: CoOwnershipOwner[];
   representativeIndex: number | null;
   sharesTouched: boolean;
+  shareInputMode?: ShareInputMode;
 }
 
 export interface SellerParty extends PartyRoleOptions {
@@ -474,6 +556,7 @@ export function emptySellerParty(): SellerParty {
     owners: [],
     representativeIndex: null,
     sharesTouched: false,
+    shareInputMode: "percentage",
     husband: emptyPersonData(),
     wife: emptyPersonData(),
     person: emptyPersonData(),
@@ -493,6 +576,7 @@ export function emptyBuyerParty(): BuyerParty {
     owners: [],
     representativeIndex: null,
     sharesTouched: false,
+    shareInputMode: "percentage",
     person: emptyPersonData(),
     husband: emptyPersonData(),
     wife: emptyPersonData(),
@@ -603,6 +687,7 @@ export function createSampleTransferApplication(): TransferApplication {
         owners: [],
         representativeIndex: null,
         sharesTouched: false,
+        shareInputMode: "percentage",
         has_representative: false,
         representative_name: "",
         representative_person: emptyPersonData(),
@@ -644,6 +729,7 @@ export function createSampleTransferApplication(): TransferApplication {
         owners: [],
         representativeIndex: null,
         sharesTouched: false,
+        shareInputMode: "percentage",
         has_representative: false,
         representative_name: "",
         representative_person: emptyPersonData(),
@@ -783,6 +869,14 @@ export function normalizeTransferApplication(
     const parsed = Number(toArabicNum(value).replace(/%/g, "").trim());
     return Number.isFinite(parsed) ? parsed : null;
   };
+  const parseFractionNumerator = (value: unknown): number | null => {
+    if (typeof value === "number") {
+      return Number.isInteger(value) && value >= 0 ? value : null;
+    }
+    if (typeof value !== "string" || !value.trim()) return null;
+    const parsed = Number(toArabicNum(value).trim());
+    return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
+  };
 
   const normalizeOwners = (
     rec: Record<string, unknown>,
@@ -794,6 +888,7 @@ export function normalizeTransferApplication(
     owners: CoOwnershipOwner[];
     representativeIndex: number | null;
     sharesTouched: boolean;
+    shareInputMode: ShareInputMode;
   } => {
     const rawOwners = Array.isArray(rec.owners) ? rec.owners.slice(0, 10) : [];
     const sharesTouched =
@@ -805,7 +900,7 @@ export function normalizeTransferApplication(
               parseShare((rawOwner as Record<string, unknown>).share) !== null
             );
           });
-    let owners = rawOwners.map((rawOwner) => {
+    let owners: CoOwnershipOwner[] = rawOwners.map((rawOwner) => {
       const ownerRecord =
         typeof rawOwner === "object" && rawOwner !== null
           ? (rawOwner as Record<string, unknown>)
@@ -813,6 +908,9 @@ export function normalizeTransferApplication(
       return {
         ...cleanPerson(ownerRecord),
         share: parseShare(ownerRecord.share),
+        fractionNumerator: parseFractionNumerator(
+          ownerRecord.fractionNumerator,
+        ),
       };
     });
 
@@ -826,6 +924,7 @@ export function normalizeTransferApplication(
       owners = legacyOwners.map((owner) => ({
         ...owner,
         share: null,
+        fractionNumerator: null,
       }));
     }
 
@@ -833,9 +932,29 @@ export function normalizeTransferApplication(
       const minimum =
         classification === "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)" ? 3 : 2;
       while (owners.length < minimum) owners.push(emptyCoOwnershipOwner());
+      owners = owners.map((owner) => ({
+        ...owner,
+        fractionNumerator:
+          owner.fractionNumerator !== null &&
+          owner.fractionNumerator !== undefined &&
+          owner.fractionNumerator <= owners.length
+            ? owner.fractionNumerator
+            : null,
+      }));
       if (!sharesTouched && owners.every((owner) => owner.share === null)) {
         owners = defaultCoOwnershipShares(owners);
       }
+    }
+    const shareInputMode: ShareInputMode =
+      rec.shareInputMode === "fraction" ? "fraction" : "percentage";
+    if (isCoOwnership && shareInputMode === "fraction") {
+      owners = owners.map((owner) => ({
+        ...owner,
+        share:
+          typeof owner.fractionNumerator === "number"
+            ? sharePercentFromFraction(owner.fractionNumerator, owners.length)
+            : owner.share,
+      }));
     }
 
     const requestedRepresentative =
@@ -867,6 +986,7 @@ export function normalizeTransferApplication(
       owners,
       representativeIndex,
       sharesTouched,
+      shareInputMode,
     };
   };
 
@@ -902,6 +1022,7 @@ export function normalizeTransferApplication(
       owners: owners.owners,
       representativeIndex: owners.representativeIndex,
       sharesTouched: owners.sharesTouched,
+      shareInputMode: owners.shareInputMode,
       legal_entity: {
         ...emptyLegalEntityData(),
         ...rawLe,

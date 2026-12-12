@@ -20,7 +20,10 @@ import {
 } from "@/components/co-ownership-print-parts";
 import { RepresentativePage } from "@/components/co-ownership-representative-print";
 import { PropertyTypePage } from "@/components/co-ownership-property-type-print";
-import { formatShare } from "@/lib/transfer-application-types";
+import {
+  formatFraction,
+  formatShare,
+} from "@/lib/transfer-application-types";
 
 function OwnerRows({ o, index }: { o: CoOwner; index: number }) {
   return (
@@ -100,7 +103,19 @@ function SharesPage({ data }: { data: CoOwnership }) {
             <L>ឈ្មោះ</L>
             <D v={owner.name} grow={1.3} />
             <L>មានចំណែក</L>
-            <D v={formatShare(owner.share)} grow={1.2} />
+            <D
+              v={
+                owner.fractionNumerator !== null &&
+                owner.fractionNumerator !== undefined &&
+                owner.fractionDenominator
+                  ? formatFraction(
+                      owner.fractionNumerator,
+                      owner.fractionDenominator,
+                    )
+                  : formatShare(owner.share)
+              }
+              grow={1.2}
+            />
           </div>
         ))}
       </div>
