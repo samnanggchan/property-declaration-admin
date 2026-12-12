@@ -1,0 +1,201 @@
+"use client";
+
+import * as React from "react";
+import { A4Page } from "@/components/a4-page";
+import { cn } from "@/lib/utils";
+import { CoOwner, CoOwnership, yearOf } from "@/lib/co-ownership-types";
+import { toKhmerDigits as kh } from "@/lib/inheritance-request-types";
+import { parseDatePartsKh } from "@/lib/transfer-to-final-sale-deed";
+import {
+  D,
+  KH_INDEX,
+  KingdomHeader,
+  L,
+  PAGE,
+  ROW,
+  W,
+  cityLabel,
+  lunarParts,
+  OwnerThumbprints,
+} from "@/components/co-ownership-print-parts";
+import { RepresentativePage } from "@/components/co-ownership-representative-print";
+import { PropertyTypePage } from "@/components/co-ownership-property-type-print";
+import { formatShare } from "@/lib/transfer-application-types";
+
+function OwnerRows({ o, index }: { o: CoOwner; index: number }) {
+  return (
+    <>
+      <div className={ROW}>
+        <L className="w-[8mm]">{KH_INDEX[index]}-</L>
+        <L>ឈ្មោះ</L>
+        <D v={o.name} grow={2.4} />
+        <L>ភេទ</L>
+        <D v={o.gender} grow={0.6} />
+        <L>ឆ្នាំកំណើត</L>
+        <D v={kh(yearOf(o.birthYear))} grow={0.9} />
+        <L>សញ្ជាតិ</L>
+        <D v={o.nationality} grow={0.6} />
+        <L>មានទីលំនៅបច្ចុប្បន្នផ្ទះលេខ</L>
+        <D v={kh(o.houseNo)} grow={0.9} />
+      </div>
+      <div className={cn(ROW, "pl-[8mm]")}>
+        <L>ផ្លូវលេខ</L>
+        <D v={kh(o.streetNo)} grow={0.9} />
+        <L>ភូមិ</L>
+        <D v={o.village} grow={1.6} />
+        <L>ឃុំ-សង្កាត់</L>
+        <D v={o.sangkat} grow={1.8} />
+        <L>ក្រុង/ស្រុក/ខណ្ឌ</L>
+        <D v={o.khan} grow={2} />
+        <L>។</L>
+      </div>
+    </>
+  );
+}
+
+/** page 1 – លក្ខខណ្ឌនៃចំណែកទ្រព្យអវិភាគ */
+function SharesPage({ data }: { data: CoOwnership }) {
+  const owners = data.owners;
+  const date = parseDatePartsKh(data.date);
+  const lunar = lunarParts(data.date);
+  const city = cityLabel(data.city);
+  const count = kh(String(owners.length).padStart(2, "0"));
+  const propertyCount = kh((data.propertyCount || "").padStart(2, "0"));
+  const splitAcrossPages =
+    data.undividedCoOwnership && owners.length > 3;
+
+  const landParagraph = (
+    <div className="mt-3">
+      <div className={cn(ROW, "pl-[16mm]")}>
+        <L>យើងខ្ញុំទាំង</L>
+        <D v={count} grow={0.7} />
+        <L>
+          នាក់ បានទិញ {data.propertyKind} {propertyCount} កន្លែង ស្ថិតនៅភូមិ
+        </L>
+        <D v={data.village} grow={2} />
+        <L>សង្កាត់</L>
+        <D v={data.sangkat} grow={2} />
+      </div>
+      <div className={ROW}>
+        <L>ខណ្ឌ</L>
+        <D v={data.khan} grow={1.3} />
+        <L>{city} ដែលមានវិញ្ញាបនបត្រសម្គាល់ម្ចាស់អចលនវត្ថុលេខ៖</L>
+        <D v={kh(data.titleDeedNo)} grow={2} />
+      </div>
+      <div className={ROW}>
+        <L>និងមានទំហំដី</L>
+        <D v={kh(data.area)} grow={1} />
+        <L>ហើយមានជាចំណែកភាគហ៊ុនតាមសមាមាត្រដូចខាងក្រោម ៖</L>
+        <span className="flex-[0.9_1_0%]" />
+      </div>
+    </div>
+  );
+
+  const shareAndCertification = (
+    <>
+      <div className="mt-1">
+        {owners.map((owner, index) => (
+          <div key={index} className={cn(ROW, "pl-[22mm] pr-[24mm]")}>
+            <L className="w-[8mm]">{KH_INDEX[index]}-</L>
+            <L>ឈ្មោះ</L>
+            <D v={owner.name} grow={1.3} />
+            <L>មានចំណែក</L>
+            <D v={formatShare(owner.share)} grow={1.2} />
+          </div>
+        ))}
+      </div>
+
+      <p className="mt-1 pl-[16mm]">
+        ចំណែកនេះ យើងខ្ញុំបានឯកភាព
+        និងព្រមព្រៀងគ្នាទៅតាមទឹកប្រាក់ដែលបានដាក់រួមទិញដីនេះពិតប្រាកដមែន។
+      </p>
+      <p className="pl-[16mm]">
+        ក្រែងពុំប្រាកដ យើងខ្ញុំសូមផ្តិតមេដៃស្តាំទុកជាភស្តុតាង។
+      </p>
+
+      <div className="mt-1 flex justify-end">
+        <div className={cn(ROW, "w-[100mm]")}>
+          <L>{city}, ថ្ងៃទី</L>
+          <D v={date.day} grow={0.6} />
+          <L>ខែ</L>
+          <D v={date.month} grow={1} />
+          <L>ឆ្នាំ</L>
+          <D v={date.year} grow={0.6} />
+        </div>
+      </div>
+      <p className="mt-1 pr-[22mm] text-right font-moul text-[12pt] font-normal">
+        ស្នាមមេដៃស្តាំ
+      </p>
+      {data.undividedCoOwnership ? (
+        <OwnerThumbprints owners={owners} compact />
+      ) : (
+        <div className="h-[14mm]" />
+      )}
+
+      <div className="flex flex-col">
+        <div className="pl-[40mm]">
+          លេខ <W v={kh(data.certNo)} w="38mm" />
+        </div>
+        <p className="mt-1 pl-[52mm]">បានឃើញ និង បញ្ជាក់ថា៖</p>
+        <p className="mt-1 pl-[44mm]">ស្នាមមេដៃស្តាំខាងលើពិតជាស្នាមមេដៃ</p>
+        <div className="mt-1 pl-[16mm]">
+          ឈ្មោះ <W w="98mm" />
+        </div>
+        <p className="mt-1 pl-[44mm]">បានផ្តិតចំពោះមុខយើងប្រាកដមែន។</p>
+        <div className="mt-1 pl-[4mm]">
+          ថ្ងៃ <W v={lunar.day} w="34mm" /> ខែ <W v={lunar.month} w="20mm" />{" "}
+          ឆ្នាំ <W v={lunar.year} w="30mm" /> ព.ស. <W v={lunar.era} w="14mm" />
+        </div>
+        <div className="mt-1 pl-[16mm]">
+          {city}, ថ្ងៃទី <W v={date.day} w="16mm" /> ខែ{" "}
+          <W v={date.month} w="20mm" /> ឆ្នាំ <W v={date.year} w="16mm" />
+        </div>
+        <p className="mt-1 pl-[36mm] font-moul text-[11.5pt] font-normal">
+          ហត្ថលេខា និងត្រាមន្ត្រីដែលបញ្ជាក់
+        </p>
+        <div className="h-[18mm]" />
+        {data.officialName && (
+          <p className="pl-[36mm] font-semibold">{data.officialName}</p>
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <>
+      <A4Page
+        mode={
+          data.undividedCoOwnership || owners.length <= 3 ? "fixed" : "flow"
+        }
+        className={PAGE}
+      >
+        <KingdomHeader title="លក្ខខណ្ឌនៃចំណែកទ្រព្យអវិភាគ" />
+        <p className="mt-1 pl-[16mm]">
+          យើងខ្ញុំទាំងអស់គ្នា មានរាយឈ្មោះដូចខាងក្រោម ៖
+        </p>
+        <div className="mt-1">
+          {owners.map((owner, index) => (
+            <OwnerRows key={index} o={owner} index={index} />
+          ))}
+        </div>
+        {landParagraph}
+        {!splitAcrossPages && shareAndCertification}
+      </A4Page>
+      {splitAcrossPages && (
+        <A4Page mode="fixed" className={PAGE}>
+          {shareAndCertification}
+        </A4Page>
+      )}
+    </>
+  );
+}
+
+export function CoOwnershipPrint({ data }: { data: CoOwnership }) {
+  return (
+    <div className="flex flex-col gap-6 print:block print:gap-0">
+      <SharesPage data={data} />
+      <RepresentativePage data={data} />
+      <PropertyTypePage data={data} />
+    </div>
+  );
+}

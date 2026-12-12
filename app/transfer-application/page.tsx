@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { TransferApplicationForm } from "@/components/transfer-application-form";
 import { TransferFinalSaleDeedView } from "@/components/transfer-final-sale-deed-view";
+import { CoOwnershipView } from "@/components/co-ownership-view";
 
 export const metadata: Metadata = {
   title: "ពាក្យសុំចុះបញ្ជីអំពីការផ្ទេរកម្មសិទ្ធិ | Transfer Application",
@@ -16,6 +17,10 @@ export default async function TransferApplicationPage({
 
   if (params?.doc === "final-sale-deed") {
     return <TransferFinalSaleDeedView />;
+  }
+
+  if (params?.doc === "co-ownership") {
+    return <CoOwnershipView />;
   }
 
   return (
