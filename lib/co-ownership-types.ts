@@ -1,3 +1,5 @@
+import { toArabicNum } from "./utils";
+
 /**
  * លក្ខខណ្ឌនៃចំណែកទ្រព្យអវិភាគ
  * Several people buy one property together and write down each person's share.
@@ -26,8 +28,7 @@ export interface CoPerson {
 }
 
 export interface CoOwner extends CoPerson {
-  /** this person's share, e.g. "១/៣" or "៥០%" */
-  share: string;
+  share: number | null;
   /** husband/wife who is not a co-owner – used by លិខិតបញ្ជាក់ប្រភេទទ្រព្យ */
   spouse: CoPerson | null;
 }
@@ -41,6 +42,7 @@ export interface Boundaries {
 
 export interface CoOwnership {
   id?: string;
+  undividedCoOwnership: boolean;
   owners: CoOwner[];
 
   propertyKind: string; // ដី-ផ្ទះ
@@ -58,6 +60,7 @@ export interface CoOwnership {
 
   /** index in owners; -1 = the last owner */
   representativeIndex: number;
+  representativeRequired: boolean;
   /** owner on លិខិតបញ្ជាក់ប្រភេទទ្រព្យ; -1 = first owner who has a spouse */
   propertyTypeOwnerIndex: number;
 
@@ -81,11 +84,12 @@ export const emptyPerson = (): CoPerson => ({
 
 export const emptyOwner = (): CoOwner => ({
   ...emptyPerson(),
-  share: "",
+  share: null,
   spouse: null,
 });
 
 export const emptyCoOwnership = (): CoOwnership => ({
+  undividedCoOwnership: true,
   owners: Array.from({ length: OWNER_ROWS }, emptyOwner),
   propertyKind: "ដី-ផ្ទះ",
   propertyCount: "1",
@@ -100,6 +104,7 @@ export const emptyCoOwnership = (): CoOwnership => ({
   propertyStreetNo: "",
   boundaries: { north: "", south: "", east: "", west: "" },
   representativeIndex: -1,
+  representativeRequired: false,
   propertyTypeOwnerIndex: -1,
   date: "",
   certNo: "",
@@ -125,10 +130,27 @@ function normalizePerson(raw: unknown): CoPerson {
 
 function normalizeOwner(raw: unknown): CoOwner {
   const r = obj(raw);
+  const rawShare = r.share;
+  let share: number | null = null;
+  if (typeof rawShare === "number" && Number.isFinite(rawShare)) {
+    share = rawShare;
+  } else if (typeof rawShare === "string" && rawShare.trim()) {
+    const normalized = toArabicNum(rawShare).trim().replace(/%/g, "");
+    const fraction = normalized.match(
+      /^(-?\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/,
+    );
+    const parsed = fraction
+      ? (Number(fraction[1]) / Number(fraction[2])) * 100
+      : Number(normalized);
+    share = Number.isFinite(parsed) ? parsed : null;
+  }
   return {
     ...normalizePerson(r),
-    share: str(r.share),
-    spouse: r.spouse && typeof r.spouse === "object" ? normalizePerson(r.spouse) : null,
+    share,
+    spouse:
+      r.spouse && typeof r.spouse === "object"
+        ? normalizePerson(r.spouse)
+        : null,
   };
 }
 
@@ -144,6 +166,7 @@ export function normalizeCoOwnership(raw: unknown): CoOwnership {
 
   return {
     id: typeof r.id === "string" ? r.id : undefined,
+    undividedCoOwnership: r.undividedCoOwnership !== false,
     owners,
     propertyKind: str(r.propertyKind) || base.propertyKind,
     propertyCount: str(r.propertyCount) || base.propertyCount,
@@ -163,6 +186,7 @@ export function normalizeCoOwnership(raw: unknown): CoOwnership {
       west: str(obj(r.boundaries).west),
     },
     representativeIndex: int(r.representativeIndex, -1),
+    representativeRequired: r.representativeRequired === true,
     propertyTypeOwnerIndex: int(r.propertyTypeOwnerIndex, -1),
     date: str(r.date),
     certNo: str(r.certNo),
@@ -177,10 +201,11 @@ export function filledOwners(c: CoOwnership): CoOwner[] {
 
 /** representative: chosen index, else the last filled owner */
 export function representativeOf(c: CoOwnership): CoOwner | null {
-  const list = filledOwners(c);
-  if (!list.length) return null;
+  const list = c.owners;
+  if (!list.some((owner) => owner.name.trim())) return null;
   const i = c.representativeIndex;
-  return i >= 0 && i < list.length ? list[i] : list[list.length - 1];
+  if (i >= 0 && i < list.length && list[i].name.trim()) return list[i];
+  return list.filter((owner) => owner.name.trim()).slice(-1)[0] || null;
 }
 
 /** owner for លិខិតបញ្ជាក់ប្រភេទទ្រព្យ: chosen index, else first with a spouse, else first */
@@ -216,7 +241,7 @@ export function sampleCoOwnership(): CoOwnership {
       name: "សុខ សុភា",
       gender: "ប្រុស",
       birthYear: "1985",
-      share: "៥០%",
+      share: 50,
     },
     {
       ...emptyOwner(),
@@ -224,7 +249,7 @@ export function sampleCoOwnership(): CoOwnership {
       name: "ជា សុភី",
       gender: "ស្រី",
       birthYear: "1988",
-      share: "៣០%",
+      share: 30,
     },
     {
       ...emptyOwner(),
@@ -232,7 +257,7 @@ export function sampleCoOwnership(): CoOwnership {
       name: "លី វុទ្ធី",
       gender: "ប្រុស",
       birthYear: "1990",
-      share: "២០%",
+      share: 20,
     },
   ];
   c.village = "ចំរើនផល";

@@ -89,11 +89,11 @@ export function hasPersonDetails(p?: PersonData | null): boolean {
   if (!p) return false;
   return Boolean(
     p.id_card_number?.trim() ||
-      p.dob?.trim() ||
-      p.current_address?.trim() ||
-      p.father_name?.trim() ||
-      p.mother_name?.trim() ||
-      p.pob?.trim(),
+    p.dob?.trim() ||
+    p.current_address?.trim() ||
+    p.father_name?.trim() ||
+    p.mother_name?.trim() ||
+    p.pob?.trim(),
   );
 }
 
@@ -187,11 +187,7 @@ export function resolvePartyPrimaryAndSpouse(
   // Default / Couple / Co-ownership / Husband's property
   const primary = h.full_name ? h : w.full_name ? w : p;
   const spouse =
-    primary === h && w.full_name
-      ? w
-      : primary === w && h.full_name
-        ? h
-        : null;
+    primary === h && w.full_name ? w : primary === w && h.full_name ? h : null;
   return {
     primary,
     spouse,
@@ -291,6 +287,71 @@ export interface PersonData {
   spouse_name?: string;
 }
 
+export interface CoOwnershipOwner extends PersonData {
+  share: number | null;
+}
+
+export function splitSharesEqually<T extends { share: number | null }>(
+  owners: T[],
+): T[] {
+  if (!owners.length) return owners;
+  const baseShare = Math.floor((100 / owners.length) * 100) / 100;
+  return owners.map((owner, index) => ({
+    ...owner,
+    share:
+      index === owners.length - 1
+        ? Number((100 - baseShare * (owners.length - 1)).toFixed(2))
+        : baseShare,
+  }));
+}
+
+export function defaultCoOwnershipShares<T extends { share: number | null }>(
+  owners: T[],
+): T[] {
+  if (owners.length !== 3) return splitSharesEqually(owners);
+  return owners.map((owner, index) => ({
+    ...owner,
+    share: [30, 30, 40][index],
+  }));
+}
+
+export function emptyCoOwnershipOwner(): CoOwnershipOwner {
+  return { ...emptyPersonData(), share: null };
+}
+
+export function formatShare(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return "";
+  const formatted = Number(value.toFixed(3)).toString();
+  return `${toKhmerDigits(formatted)}%`;
+}
+
+export function sharesTotal<T extends { share: number | null }>(
+  owners: T[],
+): number {
+  return owners.reduce(
+    (total, owner) =>
+      total +
+      (owner.share !== null && Number.isFinite(owner.share) ? owner.share : 0),
+    0,
+  );
+}
+
+export function isSharesValid<T extends { share: number | null }>(
+  owners: T[],
+): boolean {
+  return (
+    owners.length >= 2 &&
+    owners.length <= 10 &&
+    owners.every(
+      (owner) =>
+        owner.share !== null &&
+        Number.isFinite(owner.share) &&
+        owner.share >= 0,
+    ) &&
+    Math.abs(sharesTotal(owners) - 100) <= 0.001
+  );
+}
+
 export interface LegalEntityData {
   entity_type?: string;
   entity_name: string;
@@ -313,6 +374,9 @@ export interface PartyRoleOptions {
   has_representative?: boolean;
   representative_name?: string;
   representative_person?: PersonData;
+  owners: CoOwnershipOwner[];
+  representativeIndex: number | null;
+  sharesTouched: boolean;
 }
 
 export interface SellerParty extends PartyRoleOptions {
@@ -407,6 +471,9 @@ export function emptySellerParty(): SellerParty {
     has_representative: false,
     representative_name: "",
     representative_person: emptyPersonData(),
+    owners: [],
+    representativeIndex: null,
+    sharesTouched: false,
     husband: emptyPersonData(),
     wife: emptyPersonData(),
     person: emptyPersonData(),
@@ -423,6 +490,9 @@ export function emptyBuyerParty(): BuyerParty {
     has_representative: false,
     representative_name: "",
     representative_person: emptyPersonData(),
+    owners: [],
+    representativeIndex: null,
+    sharesTouched: false,
     person: emptyPersonData(),
     husband: emptyPersonData(),
     wife: emptyPersonData(),
@@ -530,6 +600,12 @@ export function createSampleTransferApplication(): TransferApplication {
         seller_type: "INDIVIDUAL",
         property_classification: "ទ្រព្យរួមប្តីប្រពន្ធ",
         marital_status: "MARRIED",
+        owners: [],
+        representativeIndex: null,
+        sharesTouched: false,
+        has_representative: false,
+        representative_name: "",
+        representative_person: emptyPersonData(),
         husband: {
           full_name: "ឈូ ស៊ីសេង",
           id_card_number: "010352372(02)",
@@ -565,6 +641,12 @@ export function createSampleTransferApplication(): TransferApplication {
         buyer_type: "INDIVIDUAL",
         property_classification: "ទ្រព្យរួមប្តីប្រពន្ធ",
         marital_status: "MARRIED",
+        owners: [],
+        representativeIndex: null,
+        sharesTouched: false,
+        has_representative: false,
+        representative_name: "",
+        representative_person: emptyPersonData(),
         husband: {
           full_name: "លាង ពៅ",
           id_card_number: "010887766(01)",
@@ -671,13 +753,120 @@ export function normalizeTransferApplication(
     ).trim(),
   };
 
-  const cleanPerson = (p?: PersonData): PersonData => {
-    if (!p) return emptyPersonData();
+  const cleanPerson = (p: unknown): PersonData => {
+    if (!p || typeof p !== "object") return emptyPersonData();
+    const record = p as Record<string, unknown>;
+    const value = (key: keyof PersonData) =>
+      typeof record[key] === "string" ? (record[key] as string) : "";
     return {
-      ...p,
-      full_name: (p.full_name || "")
+      full_name: value("full_name")
         .replace(/^([ក-អ]|[A-Za-z0-9]+)\s*[\.\)\-]\s*/, "")
         .trim(),
+      id_card_number: value("id_card_number"),
+      dob: value("dob"),
+      nationality: value("nationality") || "ខ្មែរ",
+      gender: value("gender"),
+      marital_status: value("marital_status"),
+      pob: value("pob"),
+      father_name: value("father_name"),
+      mother_name: value("mother_name"),
+      current_address: value("current_address"),
+      spouse_name: value("spouse_name"),
+    };
+  };
+
+  const parseShare = (value: unknown): number | null => {
+    if (typeof value === "number") {
+      return Number.isFinite(value) ? value : null;
+    }
+    if (typeof value !== "string" || !value.trim()) return null;
+    const parsed = Number(toArabicNum(value).replace(/%/g, "").trim());
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+
+  const normalizeOwners = (
+    rec: Record<string, unknown>,
+    classification: string,
+    husband: PersonData,
+    wife: PersonData,
+    person: PersonData,
+  ): {
+    owners: CoOwnershipOwner[];
+    representativeIndex: number | null;
+    sharesTouched: boolean;
+  } => {
+    const rawOwners = Array.isArray(rec.owners) ? rec.owners.slice(0, 10) : [];
+    const sharesTouched =
+      typeof rec.sharesTouched === "boolean"
+        ? rec.sharesTouched
+        : rawOwners.some((rawOwner) => {
+            if (!rawOwner || typeof rawOwner !== "object") return false;
+            return (
+              parseShare((rawOwner as Record<string, unknown>).share) !== null
+            );
+          });
+    let owners = rawOwners.map((rawOwner) => {
+      const ownerRecord =
+        typeof rawOwner === "object" && rawOwner !== null
+          ? (rawOwner as Record<string, unknown>)
+          : {};
+      return {
+        ...cleanPerson(ownerRecord),
+        share: parseShare(ownerRecord.share),
+      };
+    });
+
+    const isCoOwnership = classification.startsWith("កម្មសិទ្ធិអវិភាគ");
+    if (isCoOwnership && owners.length === 0) {
+      const legacyOwners = [husband, wife].some((p) => p.full_name.trim())
+        ? [husband, wife]
+        : person.full_name.trim()
+          ? [person, emptyPersonData()]
+          : [emptyPersonData(), emptyPersonData()];
+      owners = legacyOwners.map((owner) => ({
+        ...owner,
+        share: null,
+      }));
+    }
+
+    if (isCoOwnership) {
+      const minimum =
+        classification === "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)" ? 3 : 2;
+      while (owners.length < minimum) owners.push(emptyCoOwnershipOwner());
+      if (!sharesTouched && owners.every((owner) => owner.share === null)) {
+        owners = defaultCoOwnershipShares(owners);
+      }
+    }
+
+    const requestedRepresentative =
+      typeof rec.representativeIndex === "number" &&
+      Number.isInteger(rec.representativeIndex)
+        ? rec.representativeIndex
+        : null;
+    let representativeIndex =
+      requestedRepresentative !== null &&
+      requestedRepresentative >= 0 &&
+      requestedRepresentative < owners.length
+        ? requestedRepresentative
+        : null;
+    const rawRepresentativePerson =
+      typeof rec.representative_person === "object" &&
+      rec.representative_person !== null
+        ? (rec.representative_person as Record<string, unknown>)
+        : {};
+    const repName = String(
+      rec.representative_name || rawRepresentativePerson.full_name || "",
+    ).trim();
+    if (representativeIndex === null && repName) {
+      const matchedIndex = owners.findIndex(
+        (owner) => owner.full_name.trim() === repName,
+      );
+      if (matchedIndex >= 0) representativeIndex = matchedIndex;
+    }
+    return {
+      owners,
+      representativeIndex,
+      sharesTouched,
     };
   };
 
@@ -694,24 +883,33 @@ export function normalizeTransferApplication(
       typeof rec.legal_entity === "object" && rec.legal_entity !== null
         ? (rec.legal_entity as Partial<LegalEntityData>)
         : {};
+    const husband = cleanPerson(rec.husband);
+    const wife = cleanPerson(rec.wife);
+    const person = cleanPerson(rec.person);
+    const classification =
+      typeof rec.property_classification === "string" &&
+      rec.property_classification
+        ? rec.property_classification
+        : "ទ្រព្យរួមប្តីប្រពន្ធ";
+    const owners = normalizeOwners(rec, classification, husband, wife, person);
     return {
       ...baseParty,
       ...(rec as Partial<T>),
-      husband: cleanPerson(rec.husband as PersonData | undefined),
-      wife: cleanPerson(rec.wife as PersonData | undefined),
-      person: cleanPerson(rec.person as PersonData | undefined),
-      representative_person: cleanPerson(
-        rec.representative_person as PersonData | undefined,
-      ),
+      husband,
+      wife,
+      person,
+      representative_person: cleanPerson(rec.representative_person),
+      owners: owners.owners,
+      representativeIndex: owners.representativeIndex,
+      sharesTouched: owners.sharesTouched,
       legal_entity: {
         ...emptyLegalEntityData(),
         ...rawLe,
       },
-      property_classification:
-        typeof rec.property_classification === "string" &&
-        rec.property_classification
-          ? rec.property_classification
-          : "ទ្រព្យរួមប្តីប្រពន្ធ",
+      property_classification: classification,
+      ...(classification === "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)"
+        ? { has_representative: true }
+        : {}),
     };
   };
 

@@ -57,6 +57,18 @@ function bothSpousesOwn(c: string) {
 
 function partyOwners(party: BuyerParty): CoOwner[] {
   if (party.buyer_type === "LEGAL_ENTITY") return [];
+  const classification = (party.property_classification || "").trim();
+  if (classification.startsWith("កម្មសិទ្ធិអវិភាគ")) {
+    const owners =
+      classification === "កម្មសិទ្ធិអវិភាគ (២នាក់)"
+        ? party.owners.slice(0, 2)
+        : party.owners.slice(0, OWNER_SLOTS);
+    return owners.map((owner) => ({
+      ...emptyOwner(),
+      ...toPerson(owner),
+      share: owner.share,
+    }));
+  }
   const { primary, spouse, spouseName } = resolvePartyPrimaryAndSpouse(party);
   if (!primary?.full_name?.trim()) return [];
 
@@ -83,12 +95,46 @@ export function coOwnershipFromTransfer(
   app: TransferApplication,
   current: CoOwnership,
 ): CoOwnership {
-  const owners = (app.buyers || []).flatMap(partyOwners).slice(0, OWNER_SLOTS);
+  const buyers = app.buyers || [];
+  const hasExplicitCoOwners = buyers.some((party) =>
+    party.property_classification.startsWith("កម្មសិទ្ធិអវិភាគ"),
+  );
+  const owners = buyers.flatMap(partyOwners).slice(0, OWNER_SLOTS);
   const shareByName = new Map(
     current.owners.map((o) => [o.name.trim(), o.share] as const),
   );
-  owners.forEach((o) => (o.share = shareByName.get(o.name) || ""));
-  while (owners.length < OWNER_ROWS) owners.push(emptyOwner());
+  if (!hasExplicitCoOwners) {
+    owners.forEach((owner) => {
+      if (owner.share === null) {
+        owner.share = shareByName.get(owner.name) ?? null;
+      }
+    });
+  }
+  if (!hasExplicitCoOwners) {
+    while (owners.length < OWNER_ROWS) owners.push(emptyOwner());
+  }
+
+  const selectedBuyer = buyers.find((party) =>
+    party.property_classification.startsWith("កម្មសិទ្ធិអវិភាគ"),
+  );
+  let representativeIndex = current.representativeIndex;
+  if (
+    selectedBuyer &&
+    selectedBuyer?.representativeIndex !== null &&
+    selectedBuyer?.representativeIndex !== undefined
+  ) {
+    const selectedBuyerPosition = buyers.indexOf(selectedBuyer);
+    const ownerOffset = buyers
+      .slice(0, selectedBuyerPosition)
+      .reduce((count, party) => count + partyOwners(party).length, 0);
+    const selectedIndex = ownerOffset + selectedBuyer.representativeIndex;
+    if (
+      selectedBuyer.representativeIndex < partyOwners(selectedBuyer).length &&
+      selectedIndex < owners.length
+    ) {
+      representativeIndex = selectedIndex;
+    }
+  }
 
   const pp = app.parcel_and_property;
   const loc = parseAddressParts(pp?.location);
@@ -96,7 +142,12 @@ export function coOwnershipFromTransfer(
   const b = pp?.boundaries;
   return {
     ...current,
+    undividedCoOwnership: hasExplicitCoOwners,
     owners,
+    representativeIndex,
+    representativeRequired:
+      selectedBuyer?.property_classification ===
+      "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)",
     village: pp?.village || loc.village,
     sangkat: stripAdminPrefix(pp?.sangkat || loc.commune),
     khan: stripAdminPrefix(pp?.khan || loc.district),

@@ -4,7 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import { cn, calculateAgeFromDob, toKhmerNum } from "@/lib/utils";
 import { toKhmerDigits as kh } from "@/lib/inheritance-request-types";
-import { yearOf } from "@/lib/co-ownership-types";
+import { CoOwner, yearOf } from "@/lib/co-ownership-types";
 import { dateStringToKhmerLunar } from "@/lib/khmer-lunar-calendar";
 
 export const KH_INDEX = ["១", "២", "៣", "៤", "៥", "៦", "៧", "៨", "៩", "១០"];
@@ -112,7 +112,11 @@ export function lunarParts(date: string) {
 export function cityLabel(city: string) {
   const c = (city || "").trim();
   if (!c) return "រាជធានីភ្នំពេញ";
-  return /^(រាជធានី|ខេត្ត)/.test(c) ? c : c === "ភ្នំពេញ" ? `រាជធានី${c}` : `ខេត្ត${c}`;
+  return /^(រាជធានី|ខេត្ត)/.test(c)
+    ? c
+    : c === "ភ្នំពេញ"
+      ? `រាជធានី${c}`
+      : `ខេត្ត${c}`;
 }
 
 /** office title at the bottom of pages 2 and 3 */
@@ -123,6 +127,36 @@ export function OfficeTitle({ khan }: { khan: string }) {
       <p>
         សំណង់ និងសុរិយោដី ខណ្ឌ <W v={khan} w="28mm" />
       </p>
+    </div>
+  );
+}
+
+export function OwnerThumbprints({
+  owners,
+  compact = false,
+}: {
+  owners: CoOwner[];
+  compact?: boolean;
+}) {
+  return (
+    <div className="grid grid-cols-5 gap-x-1 gap-y-1">
+      {owners.map((owner, index) => (
+        <div
+          key={`${owner.name}-${index}`}
+          className={cn(
+            "flex flex-col items-center justify-end text-center",
+            compact ? "h-[18mm]" : "h-[25mm]",
+          )}
+        >
+          <div className={cn("w-full", compact ? "h-[11mm]" : "h-[16mm]")} />
+          <div className="w-full truncate border-t border-neutral-500 pt-0.5 text-[10px]">
+            ម្ចាស់ទី{KH_INDEX[index]}
+          </div>
+          <div className="w-full truncate text-[10px] font-semibold">
+            {owner.name}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

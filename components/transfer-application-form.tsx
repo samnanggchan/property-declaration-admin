@@ -73,7 +73,9 @@ import {
   BuyerParty,
   WitnessData,
   TransferApplication,
+  CoOwnershipOwner,
   emptyPersonData,
+  emptyCoOwnershipOwner,
   emptyLegalEntityData,
   emptySellerParty,
   emptyBuyerParty,
@@ -83,6 +85,11 @@ import {
   normalizeTransferApplication,
   isCoupleLayoutClassification,
   isSingleOnlyClassification,
+  formatShare,
+  sharesTotal,
+  isSharesValid,
+  splitSharesEqually,
+  defaultCoOwnershipShares,
 } from "@/lib/transfer-application-types";
 import {
   findPersonByIdCard,
@@ -310,12 +317,76 @@ function getCoupleCardBadges(
   if (c === "មេម៉ាយ/ ពោះម៉ាយ (ដោយស្លាប់)") {
     return ownerRole === "WIFE"
       ? { husbandBadge: "ប្ដី (មតកជន)", wifeBadge: "មេម៉ាយ (ម្ចាស់ទ្រព្យ)" }
-      : { husbandBadge: "ពោះម៉ាយ (ម្ចាស់ទ្រព្យ)", wifeBadge: "ប្រពន្ធ (មតកជន)" };
-  }
-  if (c.startsWith("កម្មសិទ្ធិអវិភាគ")) {
-    return { husbandBadge: "ប្ដី / ម្ចាស់ទី១", wifeBadge: "ប្រពន្ធ / ម្ចាស់ទី២" };
+      : {
+          husbandBadge: "ពោះម៉ាយ (ម្ចាស់ទ្រព្យ)",
+          wifeBadge: "ប្រពន្ធ (មតកជន)",
+        };
   }
   return { husbandBadge: "ប្ដី", wifeBadge: "ប្រពន្ធ" };
+}
+
+function isCoOwnershipClassification(classification?: string): boolean {
+  return Boolean(classification?.startsWith("កម្មសិទ្ធិអវិភាគ"));
+}
+
+function getCoOwnershipOwners<T extends SellerParty | BuyerParty>(
+  party: T,
+  classification: string,
+): CoOwnershipOwner[] {
+  const owners = party.owners.length
+    ? party.owners.map((owner) => ({ ...owner }))
+    : [party.husband, party.wife].some((person) => person.full_name.trim())
+      ? [party.husband, party.wife].map((person) => ({
+          ...person,
+          share: null,
+        }))
+      : party.person.full_name.trim()
+        ? [{ ...party.person, share: null }, emptyCoOwnershipOwner()]
+        : [emptyCoOwnershipOwner(), emptyCoOwnershipOwner()];
+  const minimum =
+    classification === "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)" ? 3 : 2;
+  while (owners.length < minimum) owners.push(emptyCoOwnershipOwner());
+  if (!party.sharesTouched) {
+    const splitCount =
+      classification === "កម្មសិទ្ធិអវិភាគ (២នាក់)" ? 2 : owners.length;
+    return defaultCoOwnershipShares(owners.slice(0, splitCount)).concat(
+      owners.slice(splitCount),
+    );
+  }
+  return owners;
+}
+
+function getCoOwnershipValidationError(
+  data: TransferApplication,
+): string | null {
+  const parties = [
+    ...data.sellers.map((party) => ({
+      party,
+      label: "អ្នកលក់",
+    })),
+    ...data.buyers.map((party) => ({
+      party,
+      label: "អ្នកទិញ",
+    })),
+  ];
+  for (const { party, label } of parties) {
+    if (!isCoOwnershipClassification(party.property_classification)) continue;
+    const isThreeOrMore =
+      party.property_classification === "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)";
+    const owners = isThreeOrMore ? party.owners : party.owners.slice(0, 2);
+    if (!isSharesValid(owners)) {
+      return `${label}: ចំណែកម្ចាស់កម្មសិទ្ធិអវិភាគត្រូវសរុបឱ្យបាន ១០០% មុនពេលរក្សាទុក ឬបោះពុម្ព។`;
+    }
+    if (
+      isThreeOrMore &&
+      (party.representativeIndex === null ||
+        party.representativeIndex < 0 ||
+        party.representativeIndex >= owners.length)
+    ) {
+      return `${label}: សូមជ្រើសរើសអ្នកតំណាងពីបញ្ជីម្ចាស់រួម។`;
+    }
+  }
+  return null;
 }
 
 function buildClassificationChangePatch<T extends SellerParty | BuyerParty>(
@@ -343,18 +414,29 @@ function buildClassificationChangePatch<T extends SellerParty | BuyerParty>(
           : party.owner_role;
 
   const basePerson = party.person.full_name ? party.person : party.husband;
+  const isCoOwnership = isCoOwnershipClassification(val);
+  const isCoOwnership3Plus = val === "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)";
   const nextGender =
-    val === "ទ្រព្យខាងប្តី" && !basePerson.gender
+    !isCoOwnership && val === "ទ្រព្យខាងប្តី" && !basePerson.gender
       ? "ប្រុស"
-      : (val === "ខាងប្រពន្ធ" || val === "ទ្រព្យខាងប្រពន្ធ") &&
+      : !isCoOwnership &&
+          (val === "ខាងប្រពន្ធ" || val === "ទ្រព្យខាងប្រពន្ធ") &&
           !basePerson.gender
         ? "ស្រី"
         : basePerson.gender;
 
   return {
     property_classification: val,
-    marital_status: nextMarital,
+    marital_status: isCoOwnership ? party.marital_status : nextMarital,
     owner_role: nextOwnerRole,
+    ...(isCoOwnership
+      ? {
+          owners: getCoOwnershipOwners(party, val),
+          has_representative: isCoOwnership3Plus
+            ? true
+            : party.has_representative,
+        }
+      : {}),
     ...(nextGender !== basePerson.gender
       ? {
           person: { ...basePerson, gender: nextGender },
@@ -371,6 +453,8 @@ interface PartyClassificationOptionsProps {
   hasRepresentative?: boolean;
   representativeName?: string;
   representativePerson?: PersonData;
+  owners: CoOwnershipOwner[];
+  representativeIndex: number | null;
   coOwnerCandidates: PersonData[];
   rolePreview?: { capacityText: string; verifiedNames: string };
   appData: TransferApplication;
@@ -380,6 +464,9 @@ interface PartyClassificationOptionsProps {
     has_representative?: boolean;
     representative_name?: string;
     representative_person?: PersonData;
+    owners?: CoOwnershipOwner[];
+    representativeIndex?: number | null;
+    sharesTouched?: boolean;
   }) => void;
 }
 
@@ -390,6 +477,8 @@ function PartyClassificationOptions({
   hasRepresentative,
   representativeName,
   representativePerson,
+  owners,
+  representativeIndex,
   coOwnerCandidates,
   rolePreview,
   appData,
@@ -414,6 +503,29 @@ function PartyClassificationOptions({
 
   const applyRepresentativePerson = React.useCallback(
     (matched: PersonData) => {
+      if (isCoOwn3Plus) {
+        const matchedId = normalizeIdCardForMatch(matched.id_card_number);
+        const ownerIndex = owners.findIndex((owner) => {
+          const ownerId = normalizeIdCardForMatch(owner.id_card_number);
+          if (matchedId.full && ownerId.full) {
+            return ownerId.full === matchedId.full;
+          }
+          return owner.full_name.trim() === matched.full_name.trim();
+        });
+        if (ownerIndex < 0) {
+          toast.error("អ្នកតំណាងត្រូវតែជាម្ចាស់ម្នាក់ក្នុងចំណោមម្ចាស់ទាំងនេះ");
+          return;
+        }
+        const owner = owners[ownerIndex];
+        onChange({
+          representativeIndex: ownerIndex,
+          representative_name: owner.full_name,
+          representative_person: owner,
+          has_representative: true,
+        });
+        setRepIdQuery(owner.id_card_number || "");
+        return;
+      }
       onChange({
         representative_name: matched.full_name,
         representative_person: matched,
@@ -423,7 +535,7 @@ function PartyClassificationOptions({
         `បានចាប់ព័ត៌មានអ្នកតំណាង: ${matched.full_name || matched.id_card_number}`,
       );
     },
-    [onChange],
+    [isCoOwn3Plus, onChange, owners],
   );
 
   React.useEffect(() => {
@@ -468,10 +580,17 @@ function PartyClassificationOptions({
     applyRepresentativePerson,
   ]);
 
-  const hasInteractiveControls = isDivorced || isWidowed || isCoOwn3Plus || isMinor;
+  const hasInteractiveControls =
+    isDivorced || isWidowed || isCoOwn3Plus || isMinor;
   if (!hasInteractiveControls && !rolePreview) return null;
 
-  const repPerson = representativePerson || emptyPersonData();
+  const repPerson =
+    (isCoOwn3Plus && representativeIndex !== null
+      ? owners[representativeIndex]
+      : representativePerson) || emptyPersonData();
+  const representativeCandidates = isCoOwn3Plus
+    ? owners.filter((owner) => owner.full_name.trim())
+    : coOwnerCandidates;
   const isWifeOwner = ownerRole === "WIFE";
 
   return (
@@ -512,9 +631,7 @@ function PartyClassificationOptions({
 
           {isDivorced && (
             <div className="flex flex-wrap items-center gap-3">
-              <span className="font-medium text-foreground/80">
-                លក្ខខណ្ឌ ៖
-              </span>
+              <span className="font-medium text-foreground/80">លក្ខខណ្ឌ ៖</span>
               <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
                 <input
                   type="checkbox"
@@ -540,23 +657,25 @@ function PartyClassificationOptions({
 
       {(isCoOwn3Plus || isMinor) && (
         <div className="space-y-3">
-          <label className="inline-flex items-center gap-2 text-xs cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={Boolean(hasRepresentative)}
-              onChange={(e) =>
-                onChange({ has_representative: e.target.checked })
-              }
-              className="size-4 rounded border-border accent-blue-600 cursor-pointer"
-            />
-            <span className="font-medium">
-              {isMinor
-                ? "អ្នកតំណាង (តំណាងអាណាព្យាបាល)"
-                : "អ្នកតំណាង (ជំនួសឈ្មោះអ្នកផ្សេងដោយប្រើឈ្មោះអ្នកតំណាង)"}
-            </span>
-          </label>
+          {isCoOwn3Plus ? (
+            <p className="text-xs font-medium text-foreground/80">
+              អ្នកតំណាង (ត្រូវជ្រើសពីម្ចាស់រួម)
+            </p>
+          ) : (
+            <label className="inline-flex items-center gap-2 text-xs cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={Boolean(hasRepresentative)}
+                onChange={(e) =>
+                  onChange({ has_representative: e.target.checked })
+                }
+                className="size-4 rounded border-border accent-blue-600 cursor-pointer"
+              />
+              <span className="font-medium">អ្នកតំណាង (តំណាងអាណាព្យាបាល)</span>
+            </label>
+          )}
 
-          {(hasRepresentative || isMinor) && (
+          {(isCoOwn3Plus || hasRepresentative || isMinor) && (
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
@@ -586,7 +705,9 @@ function PartyClassificationOptions({
                         if (found) {
                           applyRepresentativePerson(found);
                         } else {
-                          toast.error("រកមិនឃើញព័ត៌មានតាមលេខអត្តសញ្ញាណប័ណ្ណនេះទេ");
+                          toast.error(
+                            "រកមិនឃើញព័ត៌មានតាមលេខអត្តសញ្ញាណប័ណ្ណនេះទេ",
+                          );
                         }
                       }}
                       className="h-9 rounded-xl text-xs shrink-0 cursor-pointer"
@@ -597,36 +718,47 @@ function PartyClassificationOptions({
                   </div>
                 </div>
 
-                <Field
-                  label={
-                    isMinor
-                      ? "ឈ្មោះតំណាងអាណាព្យាបាល"
-                      : "ឈ្មោះអ្នកតំណាង"
-                  }
-                  value={representativeName || repPerson.full_name || ""}
-                  onChange={(v) =>
-                    onChange({
-                      representative_name: v,
-                      representative_person: {
-                        ...repPerson,
-                        full_name: v,
-                      },
-                    })
-                  }
-                  placeholder={
-                    isMinor
-                      ? "បញ្ចូលឈ្មោះអាណាព្យាបាល..."
-                      : "បញ្ចូលឈ្មោះអ្នកតំណាង..."
-                  }
-                />
+                {isCoOwn3Plus ? (
+                  <div className="space-y-1">
+                    <Label className="text-xs font-medium text-foreground/80">
+                      ឈ្មោះអ្នកតំណាង
+                    </Label>
+                    <Input
+                      value={repPerson.full_name}
+                      readOnly
+                      placeholder="ជ្រើសម្ចាស់ម្នាក់ជាអ្នកតំណាង"
+                      className="h-9 rounded-xl text-xs"
+                    />
+                    {representativeIndex === null && (
+                      <p className="text-[11px] text-destructive">
+                        សូមជ្រើសរើសអ្នកតំណាងពីបញ្ជីម្ចាស់រួម។
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <Field
+                    label="ឈ្មោះតំណាងអាណាព្យាបាល"
+                    value={representativeName || repPerson.full_name || ""}
+                    onChange={(v) =>
+                      onChange({
+                        representative_name: v,
+                        representative_person: {
+                          ...repPerson,
+                          full_name: v,
+                        },
+                      })
+                    }
+                    placeholder="បញ្ចូលឈ្មោះអាណាព្យាបាល..."
+                  />
+                )}
               </div>
 
-              {coOwnerCandidates.length > 0 && (
+              {representativeCandidates.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                   <span className="text-muted-foreground font-medium">
                     ជ្រើសរើសពីបញ្ជី៖
                   </span>
-                  {coOwnerCandidates.map((cand, cIdx) => (
+                  {representativeCandidates.map((cand, cIdx) => (
                     <button
                       key={`${cand.full_name}-${cand.id_card_number}-${cIdx}`}
                       type="button"
@@ -642,19 +774,32 @@ function PartyClassificationOptions({
 
               <PersonCard
                 title={
-                  isMinor
-                    ? "ព័ត៌មានតំណាងអាណាព្យាបាល"
-                    : "ព័ត៌មានលម្អិតអ្នកតំណាង"
+                  isCoOwn3Plus
+                    ? "ព័ត៌មានម្ចាស់ដែលជាអ្នកតំណាង"
+                    : "ព័ត៌មានតំណាងអាណាព្យាបាល"
                 }
                 badgeText="អ្នកតំណាង"
                 badgeColor="bg-blue-600 text-white"
                 person={repPerson}
-                onChange={(updated) =>
+                onChange={(updated) => {
+                  if (isCoOwn3Plus && representativeIndex !== null) {
+                    onChange({
+                      owners: owners.map((owner, index) =>
+                        index === representativeIndex
+                          ? { ...owner, ...updated }
+                          : owner,
+                      ),
+                      representative_name: updated.full_name,
+                      representative_person: updated,
+                      has_representative: true,
+                    });
+                    return;
+                  }
                   onChange({
                     representative_name: updated.full_name,
                     representative_person: updated,
-                  })
-                }
+                  });
+                }}
                 showGenderSelect
                 appData={appData}
               />
@@ -697,6 +842,8 @@ interface PersonCardProps {
   copyAddressLabel?: string;
   showGenderSelect?: boolean;
   spouseLabel?: string;
+  showNationalityWithGender?: boolean;
+  khmerOnlyLabels?: boolean;
   appData?: TransferApplication;
 }
 
@@ -710,6 +857,8 @@ function PersonCard({
   copyAddressLabel = "ចម្លងអាសយដ្ឋាន",
   showGenderSelect = false,
   spouseLabel,
+  showNationalityWithGender = false,
+  khmerOnlyLabels = false,
   appData,
 }: PersonCardProps) {
   const ageStr = person.dob ? calculateAgeFromDob(person.dob) : "";
@@ -765,12 +914,17 @@ function PersonCard({
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-foreground">{title}</span>
           {badgeText && (
-            <Badge variant="secondary" className={cn("text-[10px] px-1.5 py-0 h-4.5", badgeColor)}>
+            <Badge
+              variant="secondary"
+              className={cn("text-[10px] px-1.5 py-0 h-4.5", badgeColor)}
+            >
               {badgeText}
             </Badge>
           )}
           {ageStr && (
-            <span className="text-[11px] text-muted-foreground font-medium">({ageStr})</span>
+            <span className="text-[11px] text-muted-foreground font-medium">
+              ({ageStr})
+            </span>
           )}
         </div>
 
@@ -790,7 +944,7 @@ function PersonCard({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field
-          label="ឈ្មោះពេញ (Full Name)"
+          label={khmerOnlyLabels ? "ឈ្មោះពេញ" : "ឈ្មោះពេញ (Full Name)"}
           value={person.full_name}
           onChange={(v) => patch({ full_name: v })}
           placeholder="ឧ. សុខ ចាន់ថន"
@@ -799,7 +953,11 @@ function PersonCard({
 
         <div className="space-y-1">
           <Field
-            label="លេខអត្តសញ្ញាណប័ណ្ណ (ID Number)"
+            label={
+              khmerOnlyLabels
+                ? "លេខអត្តសញ្ញាណប័ណ្ណ"
+                : "លេខអត្តសញ្ញាណប័ណ្ណ (ID Number)"
+            }
             value={person.id_card_number}
             onChange={(v) => patch({ id_card_number: v })}
             placeholder="010352372(02)"
@@ -814,9 +972,7 @@ function PersonCard({
                     person.id_card_number || matchedSuggestion.id_card_number,
                 });
                 setMatchedSuggestion(null);
-                toast.success(
-                  `បានចាប់ព័ត៌មាន: ${matchedSuggestion.full_name}`,
-                );
+                toast.success(`បានចាប់ព័ត៌មាន: ${matchedSuggestion.full_name}`);
               }}
               className="text-[11px] font-medium text-blue-600 hover:underline cursor-pointer"
             >
@@ -826,7 +982,13 @@ function PersonCard({
         </div>
 
         <Field
-          label={ageStr ? `ថ្ងៃខែឆ្នាំកំណើត (${ageStr})` : "ថ្ងៃខែឆ្នាំកំណើត (dd.mm.yyyy)"}
+          label={
+            ageStr
+              ? `ថ្ងៃខែឆ្នាំកំណើត (${ageStr})`
+              : khmerOnlyLabels
+                ? "ថ្ងៃខែឆ្នាំកំណើត"
+                : "ថ្ងៃខែឆ្នាំកំណើត (dd.mm.yyyy)"
+          }
           value={person.dob}
           onChange={(v) => patch({ dob: v })}
           placeholder="12.05.1988"
@@ -834,20 +996,35 @@ function PersonCard({
 
         {showGenderSelect ? (
           <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-foreground/80">ភេទ (Gender)</Label>
+            <Label className="text-xs font-medium text-foreground/80">
+              {khmerOnlyLabels ? "ភេទ" : "ភេទ (Gender)"}
+            </Label>
             <select
               value={person.gender || ""}
               onChange={(e) => patch({ gender: e.target.value })}
               className="h-9 w-full rounded-xl border border-border/70 bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/20 cursor-pointer"
             >
               <option value="">— ជ្រើសរើស —</option>
-              <option value="ប្រុស">ប្រុស (Male)</option>
-              <option value="ស្រី">ស្រី (Female)</option>
+              <option value="ប្រុស">
+                {khmerOnlyLabels ? "ប្រុស" : "ប្រុស (Male)"}
+              </option>
+              <option value="ស្រី">
+                {khmerOnlyLabels ? "ស្រី" : "ស្រី (Female)"}
+              </option>
             </select>
           </div>
         ) : (
           <Field
-            label="សញ្ជាតិ (Nationality)"
+            label={khmerOnlyLabels ? "សញ្ជាតិ" : "សញ្ជាតិ (Nationality)"}
+            value={person.nationality}
+            onChange={(v) => patch({ nationality: v })}
+            placeholder="ខ្មែរ"
+          />
+        )}
+
+        {showGenderSelect && showNationalityWithGender && (
+          <Field
+            label={khmerOnlyLabels ? "សញ្ជាតិ" : "សញ្ជាតិ (Nationality)"}
             value={person.nationality}
             onChange={(v) => patch({ nationality: v })}
             placeholder="ខ្មែរ"
@@ -855,7 +1032,9 @@ function PersonCard({
         )}
 
         <Field
-          label="ទីកន្លែងកំណើត (Place of Birth)"
+          label={
+            khmerOnlyLabels ? "ទីកន្លែងកំណើត" : "ទីកន្លែងកំណើត (Place of Birth)"
+          }
           value={person.pob}
           onChange={(v) => patch({ pob: v })}
           placeholder="ឃុំ... ស្រុក... ខេត្ត..."
@@ -863,21 +1042,25 @@ function PersonCard({
         />
 
         <Field
-          label="ឈ្មោះឪពុក (Father's Name)"
+          label={khmerOnlyLabels ? "ឈ្មោះឪពុក" : "ឈ្មោះឪពុក (Father's Name)"}
           value={person.father_name}
           onChange={(v) => patch({ father_name: v })}
           placeholder="ឈ្មោះឪពុក"
         />
 
         <Field
-          label="ឈ្មោះម្តាយ (Mother's Name)"
+          label={khmerOnlyLabels ? "ឈ្មោះម្តាយ" : "ឈ្មោះម្តាយ (Mother's Name)"}
           value={person.mother_name}
           onChange={(v) => patch({ mother_name: v })}
           placeholder="ឈ្មោះម្តាយ"
         />
 
         <Field
-          label="អាសយដ្ឋានបច្ចុប្បន្ន (Current Address)"
+          label={
+            khmerOnlyLabels
+              ? "អាសយដ្ឋានបច្ចុប្បន្ន"
+              : "អាសយដ្ឋានបច្ចុប្បន្ន (Current Address)"
+          }
           value={person.current_address}
           onChange={(v) => patch({ current_address: v })}
           placeholder="ផ្ទះលេខ... ផ្លូវ... ភូមិ... សង្កាត់... ខណ្ឌ... រាជធានីភ្នំពេញ"
@@ -896,6 +1079,312 @@ function PersonCard({
         )}
       </div>
     </div>
+  );
+}
+
+function CoOwnershipOwnersEditor({
+  owners,
+  classification,
+  sharesTouched,
+  representativeIndex,
+  onChange,
+  appData,
+}: {
+  owners: CoOwnershipOwner[];
+  classification: string;
+  sharesTouched: boolean;
+  representativeIndex: number | null;
+  onChange: (
+    owners: CoOwnershipOwner[],
+    sharesTouched: boolean,
+    representativeIndex?: number | null,
+  ) => void;
+  appData: TransferApplication;
+}) {
+  const isThreeOrMore = classification === "កម្មសិទ្ធិអវិភាគ (៣នាក់ឬច្រើននាក់)";
+  const visibleOwners = isThreeOrMore ? owners : owners.slice(0, 2);
+  const [openOwners, setOpenOwners] = React.useState<number[]>([0]);
+  const [focusedOwnerIndex, setFocusedOwnerIndex] = React.useState<
+    number | null
+  >(null);
+  const total = sharesTotal(visibleOwners);
+  const valid = isSharesValid(visibleOwners);
+
+  const updateOwner = (index: number, patch: Partial<CoOwnershipOwner>) => {
+    onChange(
+      owners.map((owner, ownerIndex) =>
+        ownerIndex === index ? { ...owner, ...patch } : owner,
+      ),
+      sharesTouched,
+    );
+  };
+
+  const equalizeShares = () => {
+    onChange(
+      splitSharesEqually(visibleOwners).concat(
+        owners.slice(visibleOwners.length),
+      ),
+      true,
+    );
+  };
+
+  const addOwner = () => {
+    if (owners.length >= 10) return;
+    const next = [...owners, emptyCoOwnershipOwner()];
+    onChange(
+      sharesTouched ? next : defaultCoOwnershipShares(next),
+      sharesTouched,
+    );
+    setOpenOwners((current) => [...current, next.length - 1]);
+  };
+
+  const removeOwner = (index: number) => {
+    if (owners.length <= 3) return;
+    const next = owners.filter((_, ownerIndex) => ownerIndex !== index);
+    const nextRepresentativeIndex =
+      representativeIndex === index
+        ? null
+        : representativeIndex !== null && representativeIndex > index
+          ? representativeIndex - 1
+          : representativeIndex;
+    onChange(
+      sharesTouched ? next : defaultCoOwnershipShares(next),
+      sharesTouched,
+      nextRepresentativeIndex,
+    );
+    setOpenOwners((current) =>
+      current
+        .filter((ownerIndex) => ownerIndex !== index)
+        .map((ownerIndex) =>
+          ownerIndex > index ? ownerIndex - 1 : ownerIndex,
+        ),
+    );
+    setFocusedOwnerIndex((current) =>
+      current === null || current < index
+        ? current
+        : current === index
+          ? null
+          : current - 1,
+    );
+  };
+
+  const assignRemaining = () => {
+    if (
+      focusedOwnerIndex === null ||
+      focusedOwnerIndex >= visibleOwners.length
+    ) {
+      toast.error("សូមជ្រើសចំណែកម្ចាស់ម្នាក់ដែលត្រូវដាក់ចំណែកនៅសល់");
+      return;
+    }
+    const othersTotal = visibleOwners.reduce(
+      (sum, owner, index) =>
+        index === focusedOwnerIndex ? sum : sum + (owner.share ?? 0),
+      0,
+    );
+    const remaining = Number((100 - othersTotal).toFixed(3));
+    if (remaining < 0) {
+      toast.error("ចំណែកម្ចាស់ផ្សេងៗលើស ១០០% ហើយ");
+      return;
+    }
+    onChange(
+      owners.map((owner, index) =>
+        index === focusedOwnerIndex ? { ...owner, share: remaining } : owner,
+      ),
+      true,
+    );
+  };
+
+  const totalStatus = valid
+    ? {
+        className: "border-emerald-200 bg-emerald-50 text-emerald-800",
+        message: "សរុប ១០០% ✓",
+      }
+    : total < 100 - 0.001
+      ? {
+          className: "border-amber-200 bg-amber-50 text-amber-800",
+          message: `សរុប ${formatShare(total) || "០%"} — នៅខ្វះ ${formatShare(100 - total)}`,
+        }
+      : total > 100 + 0.001
+        ? {
+          className: "border-red-200 bg-red-50 text-red-800",
+          message: `សរុប ${formatShare(total)} — លើស ${formatShare(total - 100)}`,
+        }
+        : {
+            className: "border-red-200 bg-red-50 text-red-800",
+            message: "សូមបំពេញចំណែកទាំងអស់ឱ្យបានត្រឹមត្រូវ។",
+          };
+
+  return (
+    <section className="space-y-3 rounded-xl border border-blue-200/80 bg-blue-50/30 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-xs font-semibold text-foreground">
+          ម្ចាស់រួមទិញ ({kh(visibleOwners.length)} នាក់)
+        </h4>
+        {isThreeOrMore && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={addOwner}
+            disabled={owners.length >= 10}
+            className="h-7 gap-1 text-[11px]"
+          >
+            <PlusIcon className="size-3" />+ បន្ថែមម្ចាស់
+          </Button>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        {visibleOwners.map((owner, index) => {
+          const isOpen = openOwners.includes(index);
+          const title = `ម្ចាស់ទី${kh(index + 1)}`;
+          return (
+            <div
+              key={index}
+              className="overflow-hidden rounded-lg border border-border/70 bg-background"
+            >
+              <div className="flex items-center justify-between gap-2 bg-muted/30 p-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenOwners((current) =>
+                      current.includes(index)
+                        ? current.filter((value) => value !== index)
+                        : [...current, index],
+                    )
+                  }
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                >
+                  <span className="text-xs font-semibold">{title}</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {owner.full_name || "មិនទាន់បញ្ចូលឈ្មោះ"}
+                  </span>
+                  <Badge variant="secondary" className="shrink-0 text-[10px]">
+                    {owner.share === null
+                      ? "មិនទាន់កំណត់"
+                      : formatShare(owner.share)}
+                  </Badge>
+                  {isOpen ? (
+                    <ChevronUpIcon className="size-3.5 text-muted-foreground" />
+                  ) : (
+                    <ChevronDownIcon className="size-3.5 text-muted-foreground" />
+                  )}
+                </button>
+                {isThreeOrMore && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => removeOwner(index)}
+                    disabled={owners.length <= 3}
+                    className="h-7 w-7 p-0 text-destructive"
+                    title="លុបម្ចាស់នេះ"
+                  >
+                    <Trash2Icon className="size-3.5" />
+                  </Button>
+                )}
+              </div>
+              {isOpen && (
+                <div className="space-y-3 border-t p-3">
+                  <PersonCard
+                    title={title}
+                    badgeText={title}
+                    badgeColor="bg-blue-600 text-white"
+                    person={owner}
+                    onChange={(updated) => updateOwner(index, updated)}
+                    onCopyAddress={
+                      index > 0
+                        ? () => {
+                            const firstAddress =
+                              owners[0]?.current_address || "";
+                            if (!firstAddress) {
+                              toast.error(
+                                "សូមបញ្ចូលអាសយដ្ឋានម្ចាស់ទី១ជាមុនសិន",
+                              );
+                              return;
+                            }
+                            updateOwner(index, {
+                              current_address: firstAddress,
+                            });
+                            toast.success("បានចម្លងអាសយដ្ឋានពីម្ចាស់ទី១");
+                          }
+                        : undefined
+                    }
+                    copyAddressLabel="ចម្លងអាសយដ្ឋានពីម្ចាស់ទី១"
+                    showGenderSelect
+                    showNationalityWithGender
+                    khmerOnlyLabels
+                    appData={appData}
+                  />
+                  <label className="block max-w-[220px] space-y-1">
+                    <span className="text-xs font-medium text-foreground/80">
+                      ចំណែក (%)
+                    </span>
+                    <Input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      value={owner.share ?? ""}
+                      onFocus={() => setFocusedOwnerIndex(index)}
+                      onChange={(event) => {
+                        const raw = event.target.value;
+                        const share = raw === "" ? null : Number(raw);
+                        onChange(
+                          owners.map((current, ownerIndex) =>
+                            ownerIndex === index
+                              ? { ...current, share }
+                              : current,
+                          ),
+                          true,
+                        );
+                      }}
+                      placeholder="ឧ. ៣០"
+                      className="h-8 text-xs"
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div
+          role="status"
+          className={cn(
+            "rounded-lg border px-3 py-1.5 text-xs font-semibold",
+            totalStatus.className,
+          )}
+        >
+          {totalStatus.message}
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={equalizeShares}
+          className="h-7 text-[11px]"
+        >
+          ចែកស្មើគ្នា
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={assignRemaining}
+          className="h-7 text-[11px]"
+        >
+          ដាក់ចំណែកដែលនៅសល់
+        </Button>
+      </div>
+      {!valid && (
+        <p className="text-[11px] text-destructive">
+          ចំណែករបស់ម្ចាស់ទាំងអស់ត្រូវសរុបឱ្យបាន ១០០% មុនពេលរក្សាទុក ឬបោះពុម្ព។
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -1089,7 +1578,9 @@ function LegalEntityCard({ entity, onChange }: LegalEntityCardProps) {
 /* ═════════════════════════ Main Form Component ═════════════════════════ */
 
 export function TransferApplicationForm() {
-  const [data, setData] = React.useState<TransferApplication>(emptyTransferApplication);
+  const [data, setData] = React.useState<TransferApplication>(
+    emptyTransferApplication,
+  );
   const [hydrated, setHydrated] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
 
@@ -1097,16 +1588,22 @@ export function TransferApplicationForm() {
   const [activeStep, setActiveStep] = React.useState<1 | 2 | 3 | 4>(1);
 
   // Print view filter tabs: all | 1 | 2 | annexSellers | annexBuyers
-  const [printPage, setPrintPage] = React.useState<"all" | 1 | 2 | "annexSellers" | "annexBuyers">(
-    "all",
-  );
+  const [printPage, setPrintPage] = React.useState<
+    "all" | 1 | 2 | "annexSellers" | "annexBuyers"
+  >("all");
 
   // Screen split view mode on desktop
-  const [viewMode, setViewMode] = React.useState<"split" | "form" | "preview">("split");
+  const [viewMode, setViewMode] = React.useState<"split" | "form" | "preview">(
+    "split",
+  );
 
   // Accordion state for sellers & buyers
-  const [openSellerMap, setOpenSellerMap] = React.useState<Record<number, boolean>>({ 0: true });
-  const [openBuyerMap, setOpenBuyerMap] = React.useState<Record<number, boolean>>({ 0: true });
+  const [openSellerMap, setOpenSellerMap] = React.useState<
+    Record<number, boolean>
+  >({ 0: true });
+  const [openBuyerMap, setOpenBuyerMap] = React.useState<
+    Record<number, boolean>
+  >({ 0: true });
 
   // Saved records Dialog
   const [isDbListOpen, setIsDbListOpen] = React.useState(false);
@@ -1133,7 +1630,9 @@ export function TransferApplicationForm() {
 
   /* ────────────────── Step 1 Helpers ────────────────── */
 
-  const updateParcelAndProperty = (patch: Partial<TransferApplication["parcel_and_property"]>) => {
+  const updateParcelAndProperty = (
+    patch: Partial<TransferApplication["parcel_and_property"]>,
+  ) => {
     setData((prev) => {
       const current = prev.parcel_and_property;
       const updated = { ...current, ...patch };
@@ -1177,7 +1676,9 @@ export function TransferApplicationForm() {
   };
 
   const updateCharacteristics = (
-    patch: Partial<TransferApplication["parcel_and_property"]["property_characteristics"]>,
+    patch: Partial<
+      TransferApplication["parcel_and_property"]["property_characteristics"]
+    >,
   ) => {
     setData((prev) => ({
       ...prev,
@@ -1215,9 +1716,11 @@ export function TransferApplicationForm() {
     }
     const newSeller = emptySellerParty();
     if (data.sellers[0]?.husband.current_address) {
-      newSeller.husband.current_address = data.sellers[0].husband.current_address;
+      newSeller.husband.current_address =
+        data.sellers[0].husband.current_address;
       newSeller.wife.current_address = data.sellers[0].husband.current_address;
-      newSeller.person.current_address = data.sellers[0].husband.current_address;
+      newSeller.person.current_address =
+        data.sellers[0].husband.current_address;
     }
     const nextIdx = data.sellers.length;
     setData((prev) => ({ ...prev, sellers: [...prev.sellers, newSeller] }));
@@ -1307,6 +1810,11 @@ export function TransferApplicationForm() {
   /* ────────────────── Actions ────────────────── */
 
   const handleSave = async () => {
+    const coOwnershipError = getCoOwnershipValidationError(data);
+    if (coOwnershipError) {
+      toast.error(coOwnershipError);
+      return;
+    }
     setSaving(true);
     try {
       const title =
@@ -1327,10 +1835,15 @@ export function TransferApplicationForm() {
           ...data,
           title,
         });
-        setData(res);
+        const normalized = normalizeTransferApplication(res);
+        setData(normalized);
         toast.success("បានរក្សាទុកពាក្យសុំថ្មីជោគជ័យ");
+        saveDraft(normalized);
+        return;
       }
-      saveDraft(res);
+      const normalized = normalizeTransferApplication(res);
+      setData(normalized);
+      saveDraft(normalized);
     } catch (err) {
       console.error(err);
       toast.error("បរាជ័យក្នុងការរក្សាទុក");
@@ -1340,7 +1853,11 @@ export function TransferApplicationForm() {
   };
 
   const handleNew = () => {
-    if (confirm("តើអ្នកពិតជាចង់បង្កើតពាក្យសុំថ្មីមែនទេ? ទិន្នន័យចាស់នឹងត្រូវជម្រះ។")) {
+    if (
+      confirm(
+        "តើអ្នកពិតជាចង់បង្កើតពាក្យសុំថ្មីមែនទេ? ទិន្នន័យចាស់នឹងត្រូវជម្រះ។",
+      )
+    ) {
       const fresh = emptyTransferApplication();
       setData(fresh);
       saveDraft(fresh);
@@ -1367,8 +1884,9 @@ export function TransferApplicationForm() {
   };
 
   const handleLoadRecord = (item: TransferApplication) => {
-    setData(item);
-    saveDraft(item);
+    const normalized = normalizeTransferApplication(item);
+    setData(normalized);
+    saveDraft(normalized);
     setIsDbListOpen(false);
     toast.success(`បានបើក "${item.title || "ពាក្យសុំ"}"`);
   };
@@ -1389,7 +1907,15 @@ export function TransferApplicationForm() {
   };
 
   const handlePrint = () => {
-    printCleanDocument("printable-document", "ពាក្យសុំចុះបញ្ជីអំពីការផ្ទេរកម្មសិទ្ធិ");
+    const coOwnershipError = getCoOwnershipValidationError(data);
+    if (coOwnershipError) {
+      toast.error(coOwnershipError);
+      return;
+    }
+    printCleanDocument(
+      "printable-document",
+      "ពាក្យសុំចុះបញ្ជីអំពីការផ្ទេរកម្មសិទ្ធិ",
+    );
   };
 
   /* ────────────────── Step Validation ────────────────── */
@@ -1397,13 +1923,13 @@ export function TransferApplicationForm() {
   const isStep1Done = Boolean(data.parcel_and_property.parcel_number);
   const isStep2Done = Boolean(
     data.sellers[0]?.husband.full_name ||
-      data.sellers[0]?.person.full_name ||
-      data.sellers[0]?.legal_entity.entity_name,
+    data.sellers[0]?.person.full_name ||
+    data.sellers[0]?.legal_entity.entity_name,
   );
   const isStep3Done = Boolean(
     data.buyers[0]?.person.full_name ||
-      data.buyers[0]?.husband.full_name ||
-      data.buyers[0]?.legal_entity.entity_name,
+    data.buyers[0]?.husband.full_name ||
+    data.buyers[0]?.legal_entity.entity_name,
   );
   const isStep4Done = Boolean(data.witnesses[0]?.full_name);
 
@@ -1426,7 +1952,9 @@ export function TransferApplicationForm() {
           </div>
           <div>
             <h1 className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <span>ពាក្យសុំចុះបញ្ជីអំពីការផ្ទេរកម្មសិទ្ធិ (Transfer Application)</span>
+              <span>
+                ពាក្យសុំចុះបញ្ជីអំពីការផ្ទេរកម្មសិទ្ធិ (Transfer Application)
+              </span>
               {data.parcel_and_property.parcel_number && (
                 <Badge variant="outline" className="text-[11px] font-mono">
                   {data.parcel_and_property.parcel_number}
@@ -1434,7 +1962,8 @@ export function TransferApplicationForm() {
               )}
             </h1>
             <p className="text-[11px] text-muted-foreground">
-              លំហូរការងារ ៤ ជំហាន ៖ ក្បាលដី & ទ្រព្យ, អ្នកលក់ (១-១០), អ្នកទិញ (១-១០) និងសាក្សី
+              លំហូរការងារ ៤ ជំហាន ៖ ក្បាលដី & ទ្រព្យ, អ្នកលក់ (១-១០), អ្នកទិញ
+              (១-១០) និងសាក្សី
             </p>
           </div>
         </div>
@@ -1614,8 +2143,8 @@ export function TransferApplicationForm() {
           viewMode === "split"
             ? "grid-cols-1 lg:grid-cols-12"
             : viewMode === "form"
-            ? "grid-cols-1 max-w-4xl mx-auto"
-            : "grid-cols-1",
+              ? "grid-cols-1 max-w-4xl mx-auto"
+              : "grid-cols-1",
         )}
       >
         {/* ───────────── Left: Stepper Input Form ───────────── */}
@@ -1677,11 +2206,15 @@ export function TransferApplicationForm() {
                         isActive
                           ? "bg-primary text-primary-foreground"
                           : s.isDone
-                          ? "bg-emerald-600 text-white"
-                          : "bg-muted text-muted-foreground",
+                            ? "bg-emerald-600 text-white"
+                            : "bg-muted text-muted-foreground",
                       )}
                     >
-                      {s.isDone && !isActive ? <CheckIcon className="size-3.5" /> : s.label}
+                      {s.isDone && !isActive ? (
+                        <CheckIcon className="size-3.5" />
+                      ) : (
+                        s.label
+                      )}
                     </span>
                     <div className="truncate">
                       <span className="block text-xs truncate">{s.title}</span>
@@ -1702,7 +2235,8 @@ export function TransferApplicationForm() {
                       ជំហានទី ១ ៖ ព័ត៌មានក្បាលដី និងលក្ខណៈសម្បត្តិទ្រព្យ
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      បញ្ចូលលេខក្បាលដី ទីតាំង ប្រភេទទ្រព្យ ក្រឡាផ្ទៃ និងព្រំប្រទល់ ៤ ទិស
+                      បញ្ចូលលេខក្បាលដី ទីតាំង ប្រភេទទ្រព្យ ក្រឡាផ្ទៃ
+                      និងព្រំប្រទល់ ៤ ទិស
                     </CardDescription>
                   </CardHeader>
 
@@ -1716,32 +2250,42 @@ export function TransferApplicationForm() {
                         <Field
                           label="លេខក្បាលដី (Parcel Number)"
                           value={data.parcel_and_property.parcel_number}
-                          onChange={(v) => updateParcelAndProperty({ parcel_number: v })}
+                          onChange={(v) =>
+                            updateParcelAndProperty({ parcel_number: v })
+                          }
                           placeholder="ឧ. 12050605-4575"
                           required
                         />
                         <Field
                           label="កាលបរិច្ឆេទចុះបញ្ជី (dd.mm.yyyy)"
                           value={data.parcel_and_property.registration_date}
-                          onChange={(v) => updateParcelAndProperty({ registration_date: v })}
+                          onChange={(v) =>
+                            updateParcelAndProperty({ registration_date: v })
+                          }
                           placeholder="06.11.2026"
                         />
                         <Field
                           label="ផ្លូវលេខ"
                           value={data.parcel_and_property.streetNo}
-                          onChange={(v) => updateParcelAndProperty({ streetNo: v })}
+                          onChange={(v) =>
+                            updateParcelAndProperty({ streetNo: v })
+                          }
                           placeholder="២១៧"
                         />
                         <Field
                           label="ភូមិ"
                           value={data.parcel_and_property.village}
-                          onChange={(v) => updateParcelAndProperty({ village: v })}
+                          onChange={(v) =>
+                            updateParcelAndProperty({ village: v })
+                          }
                           placeholder="ត្រពាំងថ្លឹង១"
                         />
                         <Field
                           label="សង្កាត់/ឃុំ"
                           value={data.parcel_and_property.sangkat}
-                          onChange={(v) => updateParcelAndProperty({ sangkat: v })}
+                          onChange={(v) =>
+                            updateParcelAndProperty({ sangkat: v })
+                          }
                           placeholder="ចោមចៅទី១"
                         />
                         <Field
@@ -1765,7 +2309,9 @@ export function TransferApplicationForm() {
                         <Field
                           label="ទីតាំងក្បាលដីពេញលេញ (Location Auto-Composed)"
                           value={data.parcel_and_property.location}
-                          onChange={(v) => updateParcelAndProperty({ location: v })}
+                          onChange={(v) =>
+                            updateParcelAndProperty({ location: v })
+                          }
                           placeholder="ទីតាំងក្បាលដី..."
                           className="sm:col-span-2"
                         />
@@ -1781,7 +2327,10 @@ export function TransferApplicationForm() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-1">
                         <Field
                           label="ក្រឡាផ្ទៃ / ទំហំ (Size)"
-                          value={data.parcel_and_property.property_characteristics.size}
+                          value={
+                            data.parcel_and_property.property_characteristics
+                              .size
+                          }
                           onChange={(v) => updateCharacteristics({ size: v })}
                           placeholder="ឧ. 157 m²"
                           required
@@ -1793,10 +2342,13 @@ export function TransferApplicationForm() {
                           </Label>
                           <select
                             value={
-                              data.parcel_and_property.property_characteristics.land_use_type
+                              data.parcel_and_property.property_characteristics
+                                .land_use_type
                             }
                             onChange={(e) =>
-                              updateCharacteristics({ land_use_type: e.target.value })
+                              updateCharacteristics({
+                                land_use_type: e.target.value,
+                              })
                             }
                             className="h-9 w-full rounded-xl border border-border/70 bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/20 cursor-pointer"
                           >
@@ -1813,9 +2365,14 @@ export function TransferApplicationForm() {
                             លក្ខណៈនៃការប្រើប្រាស់ (Usage Nature)
                           </Label>
                           <select
-                            value={data.parcel_and_property.property_characteristics.usage_nature}
+                            value={
+                              data.parcel_and_property.property_characteristics
+                                .usage_nature
+                            }
                             onChange={(e) =>
-                              updateCharacteristics({ usage_nature: e.target.value })
+                              updateCharacteristics({
+                                usage_nature: e.target.value,
+                              })
                             }
                             className="h-9 w-full rounded-xl border border-border/70 bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/20 cursor-pointer"
                           >
@@ -1837,7 +2394,9 @@ export function TransferApplicationForm() {
                                 .source_of_acquisition
                             }
                             onChange={(e) =>
-                              updateCharacteristics({ source_of_acquisition: e.target.value })
+                              updateCharacteristics({
+                                source_of_acquisition: e.target.value,
+                              })
                             }
                             className="h-9 w-full rounded-xl border border-border/70 bg-background px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/20 cursor-pointer"
                           >
@@ -1852,9 +2411,12 @@ export function TransferApplicationForm() {
                         <Field
                           label="ឆ្នាំកាន់កាប់ (Acquisition Year)"
                           value={
-                            data.parcel_and_property.property_characteristics.acquisition_year
+                            data.parcel_and_property.property_characteristics
+                              .acquisition_year
                           }
-                          onChange={(v) => updateCharacteristics({ acquisition_year: v })}
+                          onChange={(v) =>
+                            updateCharacteristics({ acquisition_year: v })
+                          }
                           placeholder="2005"
                         />
                       </div>
@@ -1906,7 +2468,9 @@ export function TransferApplicationForm() {
                             <button
                               key={pur.key}
                               type="button"
-                              onClick={() => setData((p) => ({ ...p, purpose: pur.key }))}
+                              onClick={() =>
+                                setData((p) => ({ ...p, purpose: pur.key }))
+                              }
                               className={cn(
                                 "flex items-center gap-2 p-2.5 rounded-xl border text-xs text-left transition-all cursor-pointer",
                                 isSelected
@@ -1931,18 +2495,23 @@ export function TransferApplicationForm() {
                       </div>
 
                       {/* Co-owner fields if coWhole or coPart */}
-                      {(data.purpose === "coWhole" || data.purpose === "coPart") && (
+                      {(data.purpose === "coWhole" ||
+                        data.purpose === "coPart") && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-muted/40 border border-border/70 mt-2">
                           <Field
                             label="ឈ្មោះម្ចាស់កម្មសិទ្ធិអវិភាគ"
                             value={data.coOwnerName}
-                            onChange={(v) => setData((p) => ({ ...p, coOwnerName: v }))}
+                            onChange={(v) =>
+                              setData((p) => ({ ...p, coOwnerName: v }))
+                            }
                             placeholder="ឈ្មោះម្ចាស់កម្មសិទ្ធិអវិភាគ"
                           />
                           <Field
                             label="នៃលេខ (ចំណែក)"
                             value={data.coOwnerNo}
-                            onChange={(v) => setData((p) => ({ ...p, coOwnerNo: v }))}
+                            onChange={(v) =>
+                              setData((p) => ({ ...p, coOwnerNo: v }))
+                            }
                             placeholder="ឧ. ០១"
                           />
                         </div>
@@ -1961,7 +2530,9 @@ export function TransferApplicationForm() {
                             <button
                               key={cau.key}
                               type="button"
-                              onClick={() => setData((p) => ({ ...p, cause: cau.key }))}
+                              onClick={() =>
+                                setData((p) => ({ ...p, cause: cau.key }))
+                              }
                               className={cn(
                                 "flex items-center gap-1.5 p-2 rounded-xl border text-xs text-left transition-all cursor-pointer",
                                 isSelected
@@ -1990,20 +2561,26 @@ export function TransferApplicationForm() {
                           <Field
                             label="បញ្ជាក់មូលហេតុផ្សេងៗ"
                             value={data.causeOther}
-                            onChange={(v) => setData((p) => ({ ...p, causeOther: v }))}
+                            onChange={(v) =>
+                              setData((p) => ({ ...p, causeOther: v }))
+                            }
                             placeholder="បញ្ជាក់មូលហេតុ..."
                           />
                         )}
                         <Field
                           label="កាលបរិច្ឆេទនៃមូលហេតុ (dd.mm.yyyy)"
                           value={data.causeDate}
-                          onChange={(v) => setData((p) => ({ ...p, causeDate: v }))}
+                          onChange={(v) =>
+                            setData((p) => ({ ...p, causeDate: v }))
+                          }
                           placeholder="06.11.2026"
                         />
                         <Field
                           label="ចំណែកកម្មសិទ្ធិអវិភាគថ្មី (ឃ)"
                           value={data.newCoOwnerShare}
-                          onChange={(v) => setData((p) => ({ ...p, newCoOwnerShare: v }))}
+                          onChange={(v) =>
+                            setData((p) => ({ ...p, newCoOwnerShare: v }))
+                          }
                           placeholder="ឧ. ១/២ ឬ ២០%"
                         />
                       </div>
@@ -2021,7 +2598,10 @@ export function TransferApplicationForm() {
                       <h3 className="text-sm font-semibold text-foreground">
                         ជំហានទី ២ ៖ ភាគីអ្នកលក់ (Seller Party)
                       </h3>
-                      <Badge variant="secondary" className="text-xs px-2 py-0.5 rounded-full">
+                      <Badge
+                        variant="secondary"
+                        className="text-xs px-2 py-0.5 rounded-full"
+                      >
                         {kh(data.sellers.length)}/{kh(MAX_PARTIES)} នាក់
                       </Badge>
                     </div>
@@ -2044,22 +2624,42 @@ export function TransferApplicationForm() {
                       const isOpen = Boolean(openSellerMap[idx]);
                       const displayName =
                         seller.seller_type === "LEGAL_ENTITY"
-                          ? seller.legal_entity.entity_name || `ក្រុមហ៊ុនអ្នកលក់ទី ${idx + 1}`
+                          ? seller.legal_entity.entity_name ||
+                            `ក្រុមហ៊ុនអ្នកលក់ទី ${idx + 1}`
                           : seller.has_representative &&
                               (seller.representative_person?.full_name ||
                                 seller.representative_name)
                             ? `តំណាង៖ ${seller.representative_person?.full_name || seller.representative_name}`
-                            : isCoupleLayoutClassification(
+                            : isCoOwnershipClassification(
                                   seller.property_classification,
                                 )
-                              ? seller.husband.full_name || seller.wife.full_name
-                                ? [seller.husband.full_name, seller.wife.full_name]
-                                    .filter(Boolean)
-                                    .join(" & ")
-                                : `អ្នកលក់ (${seller.property_classification || "ប្តីប្រពន្ធ"}) ទី ${idx + 1}`
-                              : seller.person.full_name ||
-                                seller.husband.full_name ||
-                                `អ្នកលក់ទី ${idx + 1}`;
+                              ? seller.owners
+                                  .slice(
+                                    0,
+                                    seller.property_classification ===
+                                      "កម្មសិទ្ធិអវិភាគ (២នាក់)"
+                                      ? 2
+                                      : undefined,
+                                  )
+                                  .map((owner) => owner.full_name)
+                                  .filter(Boolean)
+                                  .join(" និង ") ||
+                                `កម្មសិទ្ធិអវិភាគ ទី ${idx + 1}`
+                              : isCoupleLayoutClassification(
+                                    seller.property_classification,
+                                  )
+                                ? seller.husband.full_name ||
+                                  seller.wife.full_name
+                                  ? [
+                                      seller.husband.full_name,
+                                      seller.wife.full_name,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" & ")
+                                  : `អ្នកលក់ (${seller.property_classification || "ប្តីប្រពន្ធ"}) ទី ${idx + 1}`
+                                : seller.person.full_name ||
+                                  seller.husband.full_name ||
+                                  `អ្នកលក់ទី ${idx + 1}`;
 
                       return (
                         <div
@@ -2082,13 +2682,19 @@ export function TransferApplicationForm() {
                               <span className="text-xs font-semibold text-foreground">
                                 {displayName}
                               </span>
-                              <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] px-1.5 py-0"
+                              >
                                 {seller.seller_type === "LEGAL_ENTITY"
                                   ? "នីតិបុគ្គល"
                                   : "រូបវន្តបុគ្គល"}
                               </Badge>
                               {seller.seller_type === "INDIVIDUAL" && (
-                                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                                <Badge
+                                  variant="secondary"
+                                  className="text-[10px] px-1.5 py-0"
+                                >
                                   {seller.property_classification}
                                 </Badge>
                               )}
@@ -2205,6 +2811,10 @@ export function TransferApplicationForm() {
                                     representativePerson={
                                       seller.representative_person
                                     }
+                                    owners={seller.owners}
+                                    representativeIndex={
+                                      seller.representativeIndex
+                                    }
                                     coOwnerCandidates={listSidePeopleCandidates(
                                       data,
                                       "sellers",
@@ -2221,9 +2831,50 @@ export function TransferApplicationForm() {
                                     onChange={(p) => patchSeller(idx, p)}
                                   />
 
-                                  {isCoupleLayoutClassification(
+                                  {isCoOwnershipClassification(
                                     seller.property_classification,
                                   ) ? (
+                                    <CoOwnershipOwnersEditor
+                                      owners={seller.owners}
+                                      classification={
+                                        seller.property_classification
+                                      }
+                                      sharesTouched={seller.sharesTouched}
+                                      representativeIndex={
+                                        seller.representativeIndex
+                                      }
+                                      onChange={(
+                                        owners,
+                                        sharesTouched,
+                                        representativeIndex,
+                                      ) =>
+                                        patchSeller(idx, {
+                                          owners,
+                                          sharesTouched,
+                                          ...(representativeIndex !== undefined
+                                            ? {
+                                                representativeIndex,
+                                                representative_name:
+                                                  representativeIndex === null
+                                                    ? ""
+                                                    : owners[
+                                                        representativeIndex
+                                                      ]?.full_name || "",
+                                                representative_person:
+                                                  representativeIndex === null
+                                                    ? emptyPersonData()
+                                                    : owners[
+                                                        representativeIndex
+                                                      ] || emptyPersonData(),
+                                              }
+                                            : {}),
+                                        })
+                                      }
+                                      appData={data}
+                                    />
+                                  ) : isCoupleLayoutClassification(
+                                      seller.property_classification,
+                                    ) ? (
                                     (() => {
                                       const badges = getCoupleCardBadges(
                                         seller.property_classification,
@@ -2251,17 +2902,24 @@ export function TransferApplicationForm() {
                                             }
                                             appData={data}
                                             onCopyAddress={() => {
-                                              if (seller.husband.current_address) {
+                                              if (
+                                                seller.husband.current_address
+                                              ) {
                                                 patchSeller(idx, {
                                                   wife: {
                                                     ...seller.wife,
                                                     current_address:
-                                                      seller.husband.current_address,
+                                                      seller.husband
+                                                        .current_address,
                                                   },
                                                 });
-                                                toast.success("បានចម្លងអាសយដ្ឋានពីប្ដី");
+                                                toast.success(
+                                                  "បានចម្លងអាសយដ្ឋានពីប្ដី",
+                                                );
                                               } else {
-                                                toast.error("សូមបញ្ចូលអាសយដ្ឋានប្ដីជាមុនសិន");
+                                                toast.error(
+                                                  "សូមបញ្ចូលអាសយដ្ឋានប្ដីជាមុនសិន",
+                                                );
                                               }
                                             }}
                                             copyAddressLabel="ចម្លងអាសយដ្ឋានពីប្ដី"
@@ -2302,7 +2960,9 @@ export function TransferApplicationForm() {
                               ) : (
                                 <LegalEntityCard
                                   entity={seller.legal_entity}
-                                  onChange={(e) => patchSeller(idx, { legal_entity: e })}
+                                  onChange={(e) =>
+                                    patchSeller(idx, { legal_entity: e })
+                                  }
                                 />
                               )}
                             </div>
@@ -2323,7 +2983,10 @@ export function TransferApplicationForm() {
                       <h3 className="text-sm font-semibold text-foreground">
                         ជំហានទី ៣ ៖ ភាគីអ្នកទិញ (Buyer Party)
                       </h3>
-                      <Badge variant="secondary" className="text-xs px-2 py-0.5 rounded-full">
+                      <Badge
+                        variant="secondary"
+                        className="text-xs px-2 py-0.5 rounded-full"
+                      >
                         {kh(data.buyers.length)}/{kh(MAX_PARTIES)} នាក់
                       </Badge>
                     </div>
@@ -2346,22 +3009,42 @@ export function TransferApplicationForm() {
                       const isOpen = Boolean(openBuyerMap[idx]);
                       const displayName =
                         buyer.buyer_type === "LEGAL_ENTITY"
-                          ? buyer.legal_entity.entity_name || `ក្រុមហ៊ុនអ្នកទិញទី ${idx + 1}`
+                          ? buyer.legal_entity.entity_name ||
+                            `ក្រុមហ៊ុនអ្នកទិញទី ${idx + 1}`
                           : buyer.has_representative &&
                               (buyer.representative_person?.full_name ||
                                 buyer.representative_name)
                             ? `តំណាង៖ ${buyer.representative_person?.full_name || buyer.representative_name}`
-                            : isCoupleLayoutClassification(
+                            : isCoOwnershipClassification(
                                   buyer.property_classification,
                                 )
-                              ? buyer.husband.full_name || buyer.wife.full_name
-                                ? [buyer.husband.full_name, buyer.wife.full_name]
-                                    .filter(Boolean)
-                                    .join(" & ")
-                                : `អ្នកទិញ (${buyer.property_classification || "ប្តីប្រពន្ធ"}) ទី ${idx + 1}`
-                              : buyer.person.full_name ||
-                                buyer.husband.full_name ||
-                                `អ្នកទិញ (${buyer.property_classification || "ទោល"}) ទី ${idx + 1}`;
+                              ? buyer.owners
+                                  .slice(
+                                    0,
+                                    buyer.property_classification ===
+                                      "កម្មសិទ្ធិអវិភាគ (២នាក់)"
+                                      ? 2
+                                      : undefined,
+                                  )
+                                  .map((owner) => owner.full_name)
+                                  .filter(Boolean)
+                                  .join(" និង ") ||
+                                `កម្មសិទ្ធិអវិភាគ ទី ${idx + 1}`
+                              : isCoupleLayoutClassification(
+                                    buyer.property_classification,
+                                  )
+                                ? buyer.husband.full_name ||
+                                  buyer.wife.full_name
+                                  ? [
+                                      buyer.husband.full_name,
+                                      buyer.wife.full_name,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" & ")
+                                  : `អ្នកទិញ (${buyer.property_classification || "ប្តីប្រពន្ធ"}) ទី ${idx + 1}`
+                                : buyer.person.full_name ||
+                                  buyer.husband.full_name ||
+                                  `អ្នកទិញ (${buyer.property_classification || "ទោល"}) ទី ${idx + 1}`;
 
                       return (
                         <div
@@ -2384,14 +3067,21 @@ export function TransferApplicationForm() {
                               <span className="text-xs font-semibold text-foreground">
                                 {displayName}
                               </span>
-                              <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] px-1.5 py-0"
+                              >
                                 {buyer.buyer_type === "LEGAL_ENTITY"
                                   ? "នីតិបុគ្គល"
                                   : "រូបវន្តបុគ្គល"}
                               </Badge>
                               {buyer.buyer_type === "INDIVIDUAL" && (
-                                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-                                  {buyer.property_classification || "ទ្រព្យរួមប្តីប្រពន្ធ"}
+                                <Badge
+                                  variant="secondary"
+                                  className="text-[10px] px-1.5 py-0"
+                                >
+                                  {buyer.property_classification ||
+                                    "ទ្រព្យរួមប្តីប្រពន្ធ"}
                                 </Badge>
                               )}
                             </div>
@@ -2505,6 +3195,10 @@ export function TransferApplicationForm() {
                                     representativePerson={
                                       buyer.representative_person
                                     }
+                                    owners={buyer.owners}
+                                    representativeIndex={
+                                      buyer.representativeIndex
+                                    }
                                     coOwnerCandidates={listSidePeopleCandidates(
                                       data,
                                       "buyers",
@@ -2521,9 +3215,50 @@ export function TransferApplicationForm() {
                                     onChange={(p) => patchBuyer(idx, p)}
                                   />
 
-                                  {isCoupleLayoutClassification(
+                                  {isCoOwnershipClassification(
                                     buyer.property_classification,
                                   ) ? (
+                                    <CoOwnershipOwnersEditor
+                                      owners={buyer.owners}
+                                      classification={
+                                        buyer.property_classification
+                                      }
+                                      sharesTouched={buyer.sharesTouched}
+                                      representativeIndex={
+                                        buyer.representativeIndex
+                                      }
+                                      onChange={(
+                                        owners,
+                                        sharesTouched,
+                                        representativeIndex,
+                                      ) =>
+                                        patchBuyer(idx, {
+                                          owners,
+                                          sharesTouched,
+                                          ...(representativeIndex !== undefined
+                                            ? {
+                                                representativeIndex,
+                                                representative_name:
+                                                  representativeIndex === null
+                                                    ? ""
+                                                    : owners[
+                                                        representativeIndex
+                                                      ]?.full_name || "",
+                                                representative_person:
+                                                  representativeIndex === null
+                                                    ? emptyPersonData()
+                                                    : owners[
+                                                        representativeIndex
+                                                      ] || emptyPersonData(),
+                                              }
+                                            : {}),
+                                        })
+                                      }
+                                      appData={data}
+                                    />
+                                  ) : isCoupleLayoutClassification(
+                                      buyer.property_classification,
+                                    ) ? (
                                     (() => {
                                       const badges = getCoupleCardBadges(
                                         buyer.property_classification,
@@ -2551,17 +3286,24 @@ export function TransferApplicationForm() {
                                             }
                                             appData={data}
                                             onCopyAddress={() => {
-                                              if (buyer.husband.current_address) {
+                                              if (
+                                                buyer.husband.current_address
+                                              ) {
                                                 patchBuyer(idx, {
                                                   wife: {
                                                     ...buyer.wife,
                                                     current_address:
-                                                      buyer.husband.current_address,
+                                                      buyer.husband
+                                                        .current_address,
                                                   },
                                                 });
-                                                toast.success("បានចម្លងអាសយដ្ឋានពីប្ដី");
+                                                toast.success(
+                                                  "បានចម្លងអាសយដ្ឋានពីប្ដី",
+                                                );
                                               } else {
-                                                toast.error("សូមបញ្ចូលអាសយដ្ឋានប្ដីជាមុនសិន");
+                                                toast.error(
+                                                  "សូមបញ្ចូលអាសយដ្ឋានប្ដីជាមុនសិន",
+                                                );
                                               }
                                             }}
                                             copyAddressLabel="ចម្លងអាសយដ្ឋានពីប្ដី"
@@ -2602,7 +3344,9 @@ export function TransferApplicationForm() {
                               ) : (
                                 <LegalEntityCard
                                   entity={buyer.legal_entity}
-                                  onChange={(e) => patchBuyer(idx, { legal_entity: e })}
+                                  onChange={(e) =>
+                                    patchBuyer(idx, { legal_entity: e })
+                                  }
                                 />
                               )}
                             </div>
@@ -2654,7 +3398,10 @@ export function TransferApplicationForm() {
                             <span className="text-xs font-semibold text-foreground">
                               សាក្សីទី ១ (Witness 1)
                             </span>
-                            <Badge variant="outline" className="text-[10px] ml-auto">
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] ml-auto"
+                            >
                               សាក្សី
                             </Badge>
                           </div>
@@ -2671,13 +3418,17 @@ export function TransferApplicationForm() {
                             <Field
                               label="លេខអត្តសញ្ញាណប័ណ្ណ"
                               value={data.witnesses[0]?.id_card_number}
-                              onChange={(v) => patchWitness(0, { id_card_number: v })}
+                              onChange={(v) =>
+                                patchWitness(0, { id_card_number: v })
+                              }
                               placeholder="090 203 564 (01)"
                             />
                             <Field
                               label="ថ្ងៃខែឆ្នាំកំណើត / អាយុ"
                               value={data.witnesses[0]?.dob_or_age}
-                              onChange={(v) => patchWitness(0, { dob_or_age: v })}
+                              onChange={(v) =>
+                                patchWitness(0, { dob_or_age: v })
+                              }
                               placeholder="12.05.1988"
                             />
                           </div>
@@ -2685,7 +3436,9 @@ export function TransferApplicationForm() {
                           <Field
                             label="ទីលំនៅ / អាសយដ្ឋានបច្ចុប្បន្ន"
                             value={data.witnesses[0]?.residence_address}
-                            onChange={(v) => patchWitness(0, { residence_address: v })}
+                            onChange={(v) =>
+                              patchWitness(0, { residence_address: v })
+                            }
                             placeholder="១ឃុំ ចក្រី ស្រុក រមាសហែក ខេត្ត ស្វាយរៀង"
                           />
                         </div>
@@ -2699,7 +3452,10 @@ export function TransferApplicationForm() {
                             <span className="text-xs font-semibold text-foreground">
                               សាក្សីទី ២ (Witness 2)
                             </span>
-                            <Badge variant="outline" className="text-[10px] ml-auto">
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] ml-auto"
+                            >
                               សាក្សី
                             </Badge>
                           </div>
@@ -2716,13 +3472,17 @@ export function TransferApplicationForm() {
                             <Field
                               label="លេខអត្តសញ្ញាណប័ណ្ណ"
                               value={data.witnesses[1]?.id_card_number}
-                              onChange={(v) => patchWitness(1, { id_card_number: v })}
+                              onChange={(v) =>
+                                patchWitness(1, { id_card_number: v })
+                              }
                               placeholder="090 455 823 (02)"
                             />
                             <Field
                               label="ថ្ងៃខែឆ្នាំកំណើត / អាយុ"
                               value={data.witnesses[1]?.dob_or_age}
-                              onChange={(v) => patchWitness(1, { dob_or_age: v })}
+                              onChange={(v) =>
+                                patchWitness(1, { dob_or_age: v })
+                              }
                               placeholder="12.05.1988"
                             />
                           </div>
@@ -2730,7 +3490,9 @@ export function TransferApplicationForm() {
                           <Field
                             label="ទីលំនៅ / អាសយដ្ឋានបច្ចុប្បន្ន"
                             value={data.witnesses[1]?.residence_address}
-                            onChange={(v) => patchWitness(1, { residence_address: v })}
+                            onChange={(v) =>
+                              patchWitness(1, { residence_address: v })
+                            }
                             placeholder="ភូមិព្រែកតាគង់ សង្កាត់ចាក់អង្រែលើ ខណ្ឌមានជ័យ រាជធានីភ្នំពេញ"
                           />
                         </div>
@@ -2743,7 +3505,12 @@ export function TransferApplicationForm() {
                         </Label>
                         <Input
                           value={data.attachments}
-                          onChange={(e) => setData((p) => ({ ...p, attachments: e.target.value }))}
+                          onChange={(e) =>
+                            setData((p) => ({
+                              ...p,
+                              attachments: e.target.value,
+                            }))
+                          }
                           placeholder="ឧ. វិញ្ញាបនប័ត្រសម្គាល់ម្ចាស់អចលនវត្ថុ, អត្តសញ្ញាណប័ណ្ណ, សៀវភៅគ្រួសារ..."
                           className="h-9 rounded-xl text-xs"
                         />
@@ -2762,34 +3529,50 @@ export function TransferApplicationForm() {
                     <CardContent className="p-4 pt-0 space-y-2 text-xs">
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 bg-card p-3 rounded-xl border">
                         <div>
-                          <span className="text-muted-foreground block text-[11px]">លេខក្បាលដី ៖</span>
+                          <span className="text-muted-foreground block text-[11px]">
+                            លេខក្បាលដី ៖
+                          </span>
                           <span className="font-semibold text-foreground font-mono">
                             {data.parcel_and_property.parcel_number || "—"}
                           </span>
                         </div>
                         <div>
-                          <span className="text-muted-foreground block text-[11px]">ប្រភេទទ្រព្យ ៖</span>
+                          <span className="text-muted-foreground block text-[11px]">
+                            ប្រភេទទ្រព្យ ៖
+                          </span>
                           <span className="font-semibold text-foreground">
-                            {data.parcel_and_property.property_characteristics.property_type}
+                            {
+                              data.parcel_and_property.property_characteristics
+                                .property_type
+                            }
                           </span>
                         </div>
                         <div>
-                          <span className="text-muted-foreground block text-[11px]">ក្រឡាផ្ទៃ ៖</span>
+                          <span className="text-muted-foreground block text-[11px]">
+                            ក្រឡាផ្ទៃ ៖
+                          </span>
                           <span className="font-semibold text-foreground">
-                            {data.parcel_and_property.property_characteristics.size || "—"}
+                            {data.parcel_and_property.property_characteristics
+                              .size || "—"}
                           </span>
                         </div>
                         <div>
-                          <span className="text-muted-foreground block text-[11px]">ភាគី ៖</span>
+                          <span className="text-muted-foreground block text-[11px]">
+                            ភាគី ៖
+                          </span>
                           <span className="font-semibold text-foreground">
-                            អ្នកលក់ {kh(data.sellers.length)} នាក់ | អ្នកទិញ {kh(data.buyers.length)} នាក់
+                            អ្នកលក់ {kh(data.sellers.length)} នាក់ | អ្នកទិញ{" "}
+                            {kh(data.buyers.length)} នាក់
                           </span>
                         </div>
                       </div>
 
                       {data.parcel_and_property.location && (
                         <p className="text-[11px] text-muted-foreground">
-                          ទីតាំង ៖ <span className="text-foreground">{data.parcel_and_property.location}</span>
+                          ទីតាំង ៖{" "}
+                          <span className="text-foreground">
+                            {data.parcel_and_property.location}
+                          </span>
                         </p>
                       )}
                     </CardContent>
@@ -2805,7 +3588,9 @@ export function TransferApplicationForm() {
                 variant="outline"
                 size="sm"
                 onClick={() =>
-                  setActiveStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3 | 4) : prev))
+                  setActiveStep((prev) =>
+                    prev > 1 ? ((prev - 1) as 1 | 2 | 3 | 4) : prev,
+                  )
                 }
                 disabled={activeStep === 1}
                 className="h-9 rounded-xl text-xs gap-1 cursor-pointer"
@@ -2824,7 +3609,9 @@ export function TransferApplicationForm() {
                     variant="default"
                     size="sm"
                     onClick={() =>
-                      setActiveStep((prev) => (prev < 4 ? ((prev + 1) as 1 | 2 | 3 | 4) : prev))
+                      setActiveStep((prev) =>
+                        prev < 4 ? ((prev + 1) as 1 | 2 | 3 | 4) : prev,
+                      )
                     }
                     className="h-9 rounded-xl text-xs gap-1 cursor-pointer"
                   >
@@ -2893,7 +3680,9 @@ export function TransferApplicationForm() {
           <DialogHeader className="pb-3 border-b">
             <DialogTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
               <FolderOpenIcon className="size-5 text-blue-600" />
-              <span>បញ្ជីពាក្យសុំផ្ទេរកម្មសិទ្ធិដែលបានរក្សាទុក ({kh(dbList.length)})</span>
+              <span>
+                បញ្ជីពាក្យសុំផ្ទេរកម្មសិទ្ធិដែលបានរក្សាទុក ({kh(dbList.length)})
+              </span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               ស្វែងរក បើកមើល ឬលុបពាក្យសុំដែលបានរក្សាទុកក្នុងប្រព័ន្ធ
@@ -2961,15 +3750,19 @@ export function TransferApplicationForm() {
                           {item.title || "ពាក្យសុំផ្ទេរកម្មសិទ្ធិ"}
                         </span>
                         {item.parcel_and_property.parcel_number && (
-                          <Badge variant="outline" className="text-[10px] rounded-full">
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] rounded-full"
+                          >
                             ក្បាលដី: {item.parcel_and_property.parcel_number}
                           </Badge>
                         )}
                       </div>
 
                       <p className="text-[11px] text-muted-foreground">
-                        អ្នកលក់ ៖ <strong>{sName}</strong> ({kh(item.sellers.length)} នាក់) |
-                        អ្នកទិញ ៖ <strong>{bName}</strong> ({kh(item.buyers.length)} នាក់)
+                        អ្នកលក់ ៖ <strong>{sName}</strong> (
+                        {kh(item.sellers.length)} នាក់) | អ្នកទិញ ៖{" "}
+                        <strong>{bName}</strong> ({kh(item.buyers.length)} នាក់)
                       </p>
 
                       <div className="flex items-center gap-2 text-[10px] text-neutral-400">
@@ -2979,7 +3772,9 @@ export function TransferApplicationForm() {
                           </span>
                         )}
                         {dateStr && (
-                          <span>• {new Date(dateStr).toLocaleString("km-KH")}</span>
+                          <span>
+                            • {new Date(dateStr).toLocaleString("km-KH")}
+                          </span>
                         )}
                       </div>
                     </div>
@@ -2999,7 +3794,9 @@ export function TransferApplicationForm() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={(e) => item.id && handleDeleteRecord(item.id, e)}
+                        onClick={(e) =>
+                          item.id && handleDeleteRecord(item.id, e)
+                        }
                         className="h-7 w-7 p-0 text-destructive hover:bg-destructive/10 cursor-pointer"
                         title="លុប"
                       >
@@ -3016,4 +3813,3 @@ export function TransferApplicationForm() {
     </div>
   );
 }
-

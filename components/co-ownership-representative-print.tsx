@@ -7,8 +7,9 @@ import {
   CoOwner,
   CoOwnership,
   emptyOwner,
-  filledOwners,
   representativeOf,
+  OWNER_SLOTS,
+  filledOwners,
 } from "@/lib/co-ownership-types";
 import { toKhmerDigits as kh } from "@/lib/inheritance-request-types";
 import { parseDatePartsKh } from "@/lib/transfer-to-final-sale-deed";
@@ -24,10 +25,8 @@ import {
   ageKh,
   cityLabel,
   lunarParts,
+  OwnerThumbprints,
 } from "@/components/co-ownership-print-parts";
-
-/** the paper form has 8 slots in two columns: 1-4 left, 5-8 right */
-const GRID_SLOTS = 8;
 
 function OwnerCell({ o, n, on }: { o: CoOwner; n: number; on: string }) {
   return (
@@ -45,18 +44,19 @@ function OwnerCell({ o, n, on }: { o: CoOwner; n: number; on: string }) {
 
 /** page 2 – លិខិតជ្រើសតាំងអ្នកតំណាង */
 export function RepresentativePage({ data }: { data: CoOwnership }) {
-  const owners = filledOwners(data);
+  const owners = data.undividedCoOwnership
+    ? data.owners.slice(0, OWNER_SLOTS)
+    : filledOwners(data);
   const rep = representativeOf(data);
   const others = owners.filter((o) => o !== rep);
-  const slots = Math.max(GRID_SLOTS, owners.length + (owners.length % 2));
-  const rows = slots / 2;
+  const rows = data.undividedCoOwnership ? OWNER_SLOTS / 2 : 4;
   const cell = (i: number) => owners[i] || emptyOwner();
   const date = parseDatePartsKh(data.date);
   const lunar = lunarParts(data.date);
   const b = data.boundaries;
 
   return (
-    <A4Page mode="flow" className={PAGE}>
+    <A4Page mode={data.undividedCoOwnership ? "fixed" : "flow"} className={PAGE}>
       <KingdomHeader title="លិខិតជ្រើសតាំងអ្នកតំណាង" />
 
       <p className="mt-1 pl-[16mm]">
@@ -100,18 +100,20 @@ export function RepresentativePage({ data }: { data: CoOwnership }) {
       </div>
       <div className={ROW}>
         <L>រាជធានី-ខេត្ត</L>
-        <D v={cityLabel(data.city).replace(/^(រាជធានី|ខេត្ត)/, "")} grow={0.6} />
+        <D
+          v={cityLabel(data.city).replace(/^(រាជធានី|ខេត្ត)/, "")}
+          grow={0.6}
+        />
         <L>។</L>
         <span className="flex-[1.6_1_0%]" />
       </div>
 
       <p className="mt-1 text-justify indent-[16mm] leading-[2]">
-        ដោយក្បាលដីខាងលើនេះមិនអាចពុះបំបែកជាចំណែក
-        យើងខ្ញុំទាំងអស់បានព្រមព្រៀង និងឯកភាពគ្នារក្សាដីនេះទុកនៅជាកម្មសិទ្ធិអវិភាគ
+        ដោយក្បាលដីខាងលើនេះមិនអាចពុះបំបែកជាចំណែក យើងខ្ញុំទាំងអស់បានព្រមព្រៀង
+        និងឯកភាពគ្នារក្សាដីនេះទុកនៅជាកម្មសិទ្ធិអវិភាគ
         ហើយសូមជ្រើសតាំងកម្មសិទ្ធិករនៃទ្រព្យអវិភាគម្នាក់គឺឈ្មោះ
         <W v={rep?.name} w="44mm" />
-        នៅចំពោះមុខរដ្ឋអំណាចមូលដ្ឋាន
-        ធ្វើជាតំណាងដើម្បីគ្រប់គ្រងជំនួសកម្មសិទ្ធិករ
+        នៅចំពោះមុខរដ្ឋអំណាចមូលដ្ឋាន ធ្វើជាតំណាងដើម្បីគ្រប់គ្រងជំនួសកម្មសិទ្ធិករ
         នៃទ្រព្យអវិភាគទាំងអស់ចាប់ពីថ្ងៃទី
         <W v={date.day} w="14mm" /> ខែ <W v={date.month} w="18mm" /> ឆ្នាំ
         <W v={date.year} w="16mm" /> នេះតទៅ។
@@ -131,8 +133,11 @@ export function RepresentativePage({ data }: { data: CoOwnership }) {
         </span>
       </div>
 
-      {/* thumbprint space */}
-      <div className="h-[22mm]" />
+      {data.undividedCoOwnership ? (
+        <OwnerThumbprints owners={owners} compact />
+      ) : (
+        <div className="h-[22mm]" />
+      )}
 
       <div className={ROW}>
         <L>ឈ្មោះ</L>
@@ -158,7 +163,7 @@ export function RepresentativePage({ data }: { data: CoOwnership }) {
       </div>
 
       <OfficeTitle khan={data.khan} />
-      <div className="h-[16mm]" />
+      <div className={data.undividedCoOwnership ? "h-[8mm]" : "h-[16mm]"} />
       {data.officialName && (
         <p className="text-center font-semibold">{data.officialName}</p>
       )}

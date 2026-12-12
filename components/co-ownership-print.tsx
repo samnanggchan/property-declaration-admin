@@ -16,9 +16,11 @@ import {
   W,
   cityLabel,
   lunarParts,
+  OwnerThumbprints,
 } from "@/components/co-ownership-print-parts";
 import { RepresentativePage } from "@/components/co-ownership-representative-print";
 import { PropertyTypePage } from "@/components/co-ownership-property-type-print";
+import { formatShare } from "@/lib/transfer-application-types";
 
 function OwnerRows({ o, index }: { o: CoOwner; index: number }) {
   return (
@@ -57,64 +59,55 @@ function SharesPage({ data }: { data: CoOwnership }) {
   const date = parseDatePartsKh(data.date);
   const lunar = lunarParts(data.date);
   const city = cityLabel(data.city);
-  const count = kh(String(owners.filter((o) => o.name.trim()).length || ""));
+  const count = kh(String(owners.length).padStart(2, "0"));
   const propertyCount = kh((data.propertyCount || "").padStart(2, "0"));
+  const splitAcrossPages =
+    data.undividedCoOwnership && owners.length > 3;
 
-  // 3 owners fit on one sheet like the paper form; more owners let it grow onto a 2nd sheet
-  return (
-    <A4Page mode={owners.length > 3 ? "flow" : "fixed"} className={PAGE}>
-      <KingdomHeader title="លក្ខខណ្ឌនៃចំណែកទ្រព្យអវិភាគ" />
-
-      <p className="mt-1 pl-[16mm]">
-        យើងខ្ញុំទាំងអស់គ្នា មានរាយឈ្មោះដូចខាងក្រោម ៖
-      </p>
-
-      <div className="mt-1">
-        {owners.map((o, i) => (
-          <OwnerRows key={i} o={o} index={i} />
-        ))}
+  const landParagraph = (
+    <div className="mt-3">
+      <div className={cn(ROW, "pl-[16mm]")}>
+        <L>យើងខ្ញុំទាំង</L>
+        <D v={count} grow={0.7} />
+        <L>
+          នាក់ បានទិញ {data.propertyKind} {propertyCount} កន្លែង ស្ថិតនៅភូមិ
+        </L>
+        <D v={data.village} grow={2} />
+        <L>សង្កាត់</L>
+        <D v={data.sangkat} grow={2} />
       </div>
-
-      <div className="mt-3">
-        <div className={cn(ROW, "pl-[16mm]")}>
-          <L>យើងខ្ញុំទាំង</L>
-          <D v={count} grow={0.7} />
-          <L>
-            នាក់ បានទិញ {data.propertyKind} {propertyCount} កន្លែង
-            ស្ថិតនៅភូមិ
-          </L>
-          <D v={data.village} grow={2} />
-          <L>សង្កាត់</L>
-          <D v={data.sangkat} grow={2} />
-        </div>
-        <div className={ROW}>
-          <L>ខណ្ឌ</L>
-          <D v={data.khan} grow={1.3} />
-          <L>{city} ដែលមានវិញ្ញាបនបត្រសម្គាល់ម្ចាស់អចលនវត្ថុលេខ៖</L>
-          <D v={kh(data.titleDeedNo)} grow={2} />
-        </div>
-        <div className={ROW}>
-          <L>និងមានទំហំដី</L>
-          <D v={kh(data.area)} grow={1} />
-          <L>ហើយមានជាចំណែកភាគហ៊ុនតាមសមាមាត្រដូចខាងក្រោម ៖</L>
-          <span className="flex-[0.9_1_0%]" />
-        </div>
+      <div className={ROW}>
+        <L>ខណ្ឌ</L>
+        <D v={data.khan} grow={1.3} />
+        <L>{city} ដែលមានវិញ្ញាបនបត្រសម្គាល់ម្ចាស់អចលនវត្ថុលេខ៖</L>
+        <D v={kh(data.titleDeedNo)} grow={2} />
       </div>
+      <div className={ROW}>
+        <L>និងមានទំហំដី</L>
+        <D v={kh(data.area)} grow={1} />
+        <L>ហើយមានជាចំណែកភាគហ៊ុនតាមសមាមាត្រដូចខាងក្រោម ៖</L>
+        <span className="flex-[0.9_1_0%]" />
+      </div>
+    </div>
+  );
 
+  const shareAndCertification = (
+    <>
       <div className="mt-1">
-        {owners.map((o, i) => (
-          <div key={i} className={cn(ROW, "pl-[22mm] pr-[24mm]")}>
-            <L className="w-[8mm]">{KH_INDEX[i]}-</L>
+        {owners.map((owner, index) => (
+          <div key={index} className={cn(ROW, "pl-[22mm] pr-[24mm]")}>
+            <L className="w-[8mm]">{KH_INDEX[index]}-</L>
             <L>ឈ្មោះ</L>
-            <D v={o.name} grow={1.3} />
+            <D v={owner.name} grow={1.3} />
             <L>មានចំណែក</L>
-            <D v={kh(o.share)} grow={1.2} />
+            <D v={formatShare(owner.share)} grow={1.2} />
           </div>
         ))}
       </div>
 
       <p className="mt-1 pl-[16mm]">
-        ចំណែកនេះ យើងខ្ញុំបានឯកភាព និងព្រមព្រៀងគ្នាទៅតាមទឹកប្រាក់ដែលបានដាក់រួមទិញដីនេះពិតប្រាកដមែន។
+        ចំណែកនេះ យើងខ្ញុំបានឯកភាព
+        និងព្រមព្រៀងគ្នាទៅតាមទឹកប្រាក់ដែលបានដាក់រួមទិញដីនេះពិតប្រាកដមែន។
       </p>
       <p className="pl-[16mm]">
         ក្រែងពុំប្រាកដ យើងខ្ញុំសូមផ្តិតមេដៃស្តាំទុកជាភស្តុតាង។
@@ -133,8 +126,11 @@ function SharesPage({ data }: { data: CoOwnership }) {
       <p className="mt-1 pr-[22mm] text-right font-moul text-[12pt] font-normal">
         ស្នាមមេដៃស្តាំ
       </p>
-
-      <div className="h-[14mm]" />
+      {data.undividedCoOwnership ? (
+        <OwnerThumbprints owners={owners} compact />
+      ) : (
+        <div className="h-[14mm]" />
+      )}
 
       <div className="flex flex-col">
         <div className="pl-[40mm]">
@@ -162,7 +158,35 @@ function SharesPage({ data }: { data: CoOwnership }) {
           <p className="pl-[36mm] font-semibold">{data.officialName}</p>
         )}
       </div>
-    </A4Page>
+    </>
+  );
+
+  return (
+    <>
+      <A4Page
+        mode={
+          data.undividedCoOwnership || owners.length <= 3 ? "fixed" : "flow"
+        }
+        className={PAGE}
+      >
+        <KingdomHeader title="លក្ខខណ្ឌនៃចំណែកទ្រព្យអវិភាគ" />
+        <p className="mt-1 pl-[16mm]">
+          យើងខ្ញុំទាំងអស់គ្នា មានរាយឈ្មោះដូចខាងក្រោម ៖
+        </p>
+        <div className="mt-1">
+          {owners.map((owner, index) => (
+            <OwnerRows key={index} o={owner} index={index} />
+          ))}
+        </div>
+        {landParagraph}
+        {!splitAcrossPages && shareAndCertification}
+      </A4Page>
+      {splitAcrossPages && (
+        <A4Page mode="fixed" className={PAGE}>
+          {shareAndCertification}
+        </A4Page>
+      )}
+    </>
   );
 }
 

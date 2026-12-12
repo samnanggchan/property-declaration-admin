@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Printer, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 import {
   CoOwnership,
   DRAFT_KEY,
@@ -10,9 +11,13 @@ import {
   emptyCoOwnership,
   filledOwners,
   normalizeCoOwnership,
-  propertyTypeOwnerOf,
-  representativeOf,
 } from "@/lib/co-ownership-types";
+import {
+  formatShare,
+  isSharesValid,
+  sharesTotal,
+} from "@/lib/transfer-application-types";
+import { toKhmerDigits as kh } from "@/lib/inheritance-request-types";
 import {
   TransferApplication,
   normalizeTransferApplication,
@@ -56,7 +61,11 @@ function Field({
   return (
     <label className={LABEL}>
       {label}
-      <input className={INPUT} value={value} onChange={(e) => onChange(e.target.value)} />
+      <input
+        className={INPUT}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
     </label>
   );
 }
@@ -125,39 +134,77 @@ export function CoOwnershipView() {
   const set = <K extends keyof CoOwnership>(k: K, v: CoOwnership[K]) =>
     setExtras((e) => ({ ...e, [k]: v }));
 
-  const setShare = (name: string, share: string) =>
+  const setShare = (index: number, share: number | null) =>
     setExtras((e) => ({
       ...e,
-      owners: data.owners.map((o) => (o.name === name ? { ...o, share } : o)),
+      owners: data.owners.map((owner, ownerIndex) =>
+        ownerIndex === index ? { ...owner, share } : owner,
+      ),
     }));
 
-  const owners = filledOwners(data);
-  const rep = representativeOf(data);
-  const ptOwner = propertyTypeOwnerOf(data);
+  const owners = data.owners.slice(0, 10);
+  const namedOwners = filledOwners(data);
+  const rep =
+    data.representativeIndex >= 0 &&
+    data.representativeIndex < data.owners.length
+      ? data.owners[data.representativeIndex]
+      : null;
+  const total = sharesTotal(owners);
+  const sharesValid = isSharesValid(owners);
 
-  const handlePrint = () =>
+  const handlePrint = () => {
+    if (data.undividedCoOwnership && !sharesValid) {
+      toast.error(
+        "ចំណែកម្ចាស់កម្មសិទ្ធិអវិភាគត្រូវសរុបឱ្យបាន ១០០% មុនពេលបោះពុម្ព។",
+      );
+      return;
+    }
+    if (
+      data.representativeRequired &&
+      (data.representativeIndex < 0 ||
+        data.representativeIndex >= data.owners.length)
+    ) {
+      toast.error("សូមជ្រើសរើសអ្នកតំណាងពីបញ្ជីម្ចាស់រួមមុនពេលបោះពុម្ព។");
+      return;
+    }
     printCleanDocument("printable-document", {
       documentTitle: "លក្ខខណ្ឌនៃចំណែកទ្រព្យអវិភាគ",
       pageSize: "A4 portrait",
       pagePadding: "0",
     });
+  };
 
   return (
     <div className="min-h-screen bg-slate-100/70 py-4 px-3 print:bg-white print:p-0">
       {/* toolbar */}
       <div className="mx-auto mb-3 flex max-w-[900px] flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 shadow-sm print:hidden">
-        <Link href="/transfer-application" className={`${BTN} text-slate-700 hover:bg-slate-100`}>
+        <Link
+          href="/transfer-application"
+          className={`${BTN} text-slate-700 hover:bg-slate-100`}
+        >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>កែទិន្នន័យក្នុង Transfer Application</span>
         </Link>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={syncTransfer} className={`${BTN} border border-slate-200 text-slate-700 hover:bg-slate-50`}>
+          <button
+            type="button"
+            onClick={syncTransfer}
+            className={`${BTN} border border-slate-200 text-slate-700 hover:bg-slate-50`}
+          >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>ធ្វើបច្ចុប្បន្នភាព</span>
           </button>
-          <button type="button" onClick={handlePrint} className={`${BTN} bg-slate-900 text-white hover:bg-slate-800`}>
+          <button
+            type="button"
+            onClick={handlePrint}
+            className={`${BTN} bg-slate-900 text-white hover:bg-slate-800`}
+          >
             <Printer className="h-3.5 w-3.5" />
-            <span>បោះពុម្ព ៣ ទំព័រ (A4)</span>
+            <span>
+              បោះពុម្ព{" "}
+              {kh(data.undividedCoOwnership && data.owners.length > 3 ? 4 : 3)}{" "}
+              ទំព័រ (A4)
+            </span>
           </button>
         </div>
       </div>
@@ -166,7 +213,8 @@ export function CoOwnershipView() {
       <div className="mx-auto mb-4 max-w-[900px] space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm print:hidden">
         {!transfer && (
           <p className="rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-800">
-            មិនទាន់មានទិន្នន័យ Transfer Application ទេ – សូមបំពេញអ្នកទិញ និងក្បាលដីជាមុនសិន។
+            មិនទាន់មានទិន្នន័យ Transfer Application ទេ – សូមបំពេញអ្នកទិញ
+            និងក្បាលដីជាមុនសិន។
           </p>
         )}
 
@@ -175,67 +223,129 @@ export function CoOwnershipView() {
             អ្នកតំណាង (ទំព័រ ២)
             <select
               className={INPUT}
-              value={rep ? owners.indexOf(rep) : -1}
-              onChange={(e) => set("representativeIndex", Number(e.target.value))}
+              value={rep ? data.owners.indexOf(rep) : -1}
+              onChange={(e) =>
+                set(
+                  "representativeIndex",
+                  e.target.value === "-1" ? -1 : Number(e.target.value),
+                )
+              }
             >
-              {owners.map((o, i) => (
-                <option key={i} value={i}>{o.name}</option>
-              ))}
-            </select>
-          </label>
-          <label className={LABEL}>
-            ម្ចាស់ទ្រព្យផ្ទាល់ខ្លួន (ទំព័រ ៣)
-            <select
-              className={INPUT}
-              value={ptOwner ? owners.indexOf(ptOwner) : -1}
-              onChange={(e) => set("propertyTypeOwnerIndex", Number(e.target.value))}
-            >
-              {owners.map((o, i) => (
-                <option key={i} value={i}>
+              <option value={-1}>ជ្រើសរើសអ្នកតំណាង</option>
+              {namedOwners.map((o, i) => (
+                <option key={i} value={data.owners.indexOf(o)}>
                   {o.name}
-                  {o.spouse?.name ? ` (ប្តី/ប្រពន្ធ: ${o.spouse.name})` : ""}
                 </option>
               ))}
             </select>
           </label>
           <label className={LABEL}>
             ប្រភេទអចលនវត្ថុ
-            <select className={INPUT} value={data.propertyKind} onChange={(e) => set("propertyKind", e.target.value)}>
+            <select
+              className={INPUT}
+              value={data.propertyKind}
+              onChange={(e) => set("propertyKind", e.target.value)}
+            >
               {PROPERTY_KINDS.map((k) => (
-                <option key={k} value={k}>{k}</option>
+                <option key={k} value={k}>
+                  {k}
+                </option>
               ))}
             </select>
           </label>
-          <Field label="ចំនួនកន្លែង" value={data.propertyCount} onChange={(v) => set("propertyCount", v)} />
-          <Field label="កាលបរិច្ឆេទ (dd.mm.yyyy)" value={data.date} onChange={(v) => set("date", v)} />
-          <Field label="លេខបញ្ជាក់" value={data.certNo} onChange={(v) => set("certNo", v)} />
-          <Field label="ឈ្មោះមន្ត្រីបញ្ជាក់" value={data.officialName} onChange={(v) => set("officialName", v)} />
+          <Field
+            label="ចំនួនកន្លែង"
+            value={data.propertyCount}
+            onChange={(v) => set("propertyCount", v)}
+          />
+          <Field
+            label="កាលបរិច្ឆេទ (dd.mm.yyyy)"
+            value={data.date}
+            onChange={(v) => set("date", v)}
+          />
+          <Field
+            label="លេខបញ្ជាក់"
+            value={data.certNo}
+            onChange={(v) => set("certNo", v)}
+          />
+          <Field
+            label="ឈ្មោះមន្ត្រីបញ្ជាក់"
+            value={data.officialName}
+            onChange={(v) => set("officialName", v)}
+          />
         </div>
 
         {owners.length > 0 && (
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {owners.map((o, i) => (
-              <div key={i} className="flex items-end gap-2 rounded-lg border border-slate-100 bg-slate-50/60 p-2">
+              <div
+                key={i}
+                className="flex items-end gap-2 rounded-lg border border-slate-100 bg-slate-50/60 p-2"
+              >
                 <div className="flex-1 text-xs">
                   <span className="text-slate-500">{i + 1}. </span>
                   <span className="font-semibold text-slate-800">{o.name}</span>
                   {o === rep && (
-                    <span className="ml-1 rounded bg-amber-100 px-1 text-[10px] text-amber-800">អ្នកតំណាង</span>
+                    <span className="ml-1 rounded bg-amber-100 px-1 text-[10px] text-amber-800">
+                      អ្នកតំណាង
+                    </span>
                   )}
                 </div>
-                <label className={`${LABEL} w-28`}>
-                  ចំណែក
-                  <input className={INPUT} value={o.share} onChange={(e) => setShare(o.name, e.target.value)} />
-                </label>
+                {data.undividedCoOwnership ? (
+                  <span className="rounded border border-slate-200 bg-white px-2 py-1 text-xs font-medium">
+                    ចំណែក{" "}
+                    {o.share === null ? "មិនទាន់កំណត់" : formatShare(o.share)}
+                  </span>
+                ) : (
+                  <label className={`${LABEL} w-28`}>
+                    ចំណែក
+                    <input
+                      className={INPUT}
+                      type="number"
+                      step="0.01"
+                      value={o.share ?? ""}
+                      onChange={(event) =>
+                        setShare(
+                          data.owners.indexOf(o),
+                          event.target.value === ""
+                            ? null
+                            : Number(event.target.value),
+                        )
+                      }
+                    />
+                  </label>
+                )}
               </div>
             ))}
+            {data.undividedCoOwnership && (
+              <div
+                className={`rounded-md border px-2 py-1.5 text-xs font-semibold ${
+                  sharesValid
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                    : total < 100
+                      ? "border-amber-200 bg-amber-50 text-amber-800"
+                      : "border-red-200 bg-red-50 text-red-800"
+                }`}
+              >
+                {sharesValid
+                  ? "សរុប ១០០% ✓"
+                  : total < 100
+                    ? `សរុប ${formatShare(total)} — នៅខ្វះ ${formatShare(100 - total)}`
+                    : total > 100
+                      ? `សរុប ${formatShare(total)} — លើស ${formatShare(total - 100)}`
+                      : "សូមបំពេញចំណែកទាំងអស់ឱ្យបានត្រឹមត្រូវ។"}
+              </div>
+            )}
           </div>
         )}
       </div>
 
       {/* print preview */}
       <div className="flex justify-center print:block">
-        <div id="printable-document" className="bg-white shadow-sm print:shadow-none">
+        <div
+          id="printable-document"
+          className="bg-white shadow-sm print:shadow-none"
+        >
           <CoOwnershipPrint data={data} />
         </div>
       </div>
