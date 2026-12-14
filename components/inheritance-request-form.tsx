@@ -62,6 +62,7 @@ import {
 import { inheritanceApi } from "@/lib/api";
 import { InheritanceRequestPrint } from "@/components/inheritance-request-print";
 import { printCleanDocument } from "@/lib/print-service";
+import { getUserScopedStorageKey } from "@/lib/user-scoped-storage";
 import { cn, calculateAgeFromDob } from "@/lib/utils";
 import {
   Applicant,
@@ -344,8 +345,9 @@ export function InheritanceRequestForm() {
 
   // load saved draft once (after mount, so server/client HTML match)
   React.useEffect(() => {
+    const storageKey = getUserScopedStorageKey(STORAGE_KEY);
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = storageKey ? localStorage.getItem(storageKey) : null;
       if (saved) {
         const parsed = normalizeRequest(JSON.parse(saved));
         setData(parsed);
@@ -364,8 +366,10 @@ export function InheritanceRequestForm() {
   // autosave draft
   React.useEffect(() => {
     if (!hydrated) return;
+    const storageKey = getUserScopedStorageKey(STORAGE_KEY);
+    if (!storageKey) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem(storageKey, JSON.stringify(data));
     } catch {
       /* ignore */
     }
@@ -516,7 +520,8 @@ export function InheritanceRequestForm() {
       }
       const normalized = normalizeRequest(res);
       setData(normalized);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+      const storageKey = getUserScopedStorageKey(STORAGE_KEY);
+      if (storageKey) localStorage.setItem(storageKey, JSON.stringify(normalized));
       fetchDbList();
     } catch (err) {
       console.error("Failed to save to DB", err);
@@ -529,7 +534,8 @@ export function InheritanceRequestForm() {
   const handleNew = () => {
     const empty = emptyRequest();
     setData(empty);
-    localStorage.removeItem(STORAGE_KEY);
+    const storageKey = getUserScopedStorageKey(STORAGE_KEY);
+    if (storageKey) localStorage.removeItem(storageKey);
     setVisibleDeceased(1);
     setVisibleApplicants(1);
     setVisibleWitnesses(1);
@@ -541,7 +547,8 @@ export function InheritanceRequestForm() {
   const handleLoad = (item: InheritanceRequest) => {
     const normalized = normalizeRequest(item);
     setData(normalized);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+    const storageKey = getUserScopedStorageKey(STORAGE_KEY);
+    if (storageKey) localStorage.setItem(storageKey, JSON.stringify(normalized));
     setVisibleDeceased(getLastFilledIndex(normalized.deceased));
     setVisibleApplicants(getLastFilledIndex(normalized.applicants));
     setVisibleWitnesses(getLastFilledIndex(normalized.witnesses));
@@ -835,7 +842,6 @@ export function InheritanceRequestForm() {
                 }
                 onChange={(v) => {
                   setField("titleDeedDate", v);
-                  setField("refNo", v);
                 }}
                 placeholder="08.10.2026"
               />

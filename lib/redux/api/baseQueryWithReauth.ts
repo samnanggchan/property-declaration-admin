@@ -6,6 +6,7 @@ import type {
 } from '@reduxjs/toolkit/query';
 import { Mutex } from 'async-mutex';
 import { logoutUser } from '../slices/authSlice';
+import { clearStorageUserId } from '../../user-scoped-storage';
 
 // Mutex prevents race conditions and multiple parallel calls to /api/auth/refresh
 const mutex = new Mutex();
@@ -86,6 +87,7 @@ export const baseQueryWithReauth: BaseQueryFn<
           result = await baseQuery(args, api, extraOptions);
         } else {
           // Refresh failed: token expired, family revoked, or unauthorized
+          clearStorageUserId();
           api.dispatch(logoutUser());
           if (typeof window !== 'undefined') {
             window.location.href = '/login';

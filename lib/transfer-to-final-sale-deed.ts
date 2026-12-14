@@ -14,6 +14,7 @@ import {
 } from "./transfer-application-types";
 import { toKhmerDigits as kh } from "./inheritance-request-types";
 import { calculateAgeFromDob, toArabicNum } from "./utils";
+import { getUserScopedStorageKey } from "./user-scoped-storage";
 
 export interface FinalSaleDeedExtras {
   drafterRefNo: string;
@@ -81,8 +82,10 @@ const EXTRAS_STORAGE_KEY = "transfer_final_sale_deed_extras_v1";
 export function loadFinalSaleDeedExtras(): FinalSaleDeedExtras {
   const base = emptyFinalSaleDeedExtras();
   if (typeof window === "undefined") return base;
+  const storageKey = getUserScopedStorageKey(EXTRAS_STORAGE_KEY);
+  if (!storageKey) return base;
   try {
-    const raw = localStorage.getItem(EXTRAS_STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return base;
     const parsed = JSON.parse(raw);
     return {

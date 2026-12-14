@@ -16,13 +16,16 @@ import {
 } from "@/lib/transfer-to-final-sale-deed";
 import { FinalSaleDeedPrint } from "@/components/final-sale-deed-print";
 import { printCleanDocument } from "@/lib/print-service";
+import { getUserScopedStorageKey } from "@/lib/user-scoped-storage";
 
 const TRANSFER_DRAFT_STORAGE_KEY = "transfer_application_draft_v1";
 
 function readTransferApplicationDraft(): TransferApplication | null {
   if (typeof window === "undefined") return null;
+  const storageKey = getUserScopedStorageKey(TRANSFER_DRAFT_STORAGE_KEY);
+  if (!storageKey) return null;
   try {
-    const raw = window.localStorage.getItem(TRANSFER_DRAFT_STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey);
     if (!raw) return null;
     return normalizeTransferApplication(JSON.parse(raw));
   } catch {

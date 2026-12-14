@@ -28,7 +28,13 @@ import {
 import { formatShare } from "@/lib/transfer-application-types";
 
 /** page 3 – លិខិតបញ្ជាក់ប្រភេទទ្រព្យ */
-function LegacyPropertyTypePage({ data }: { data: CoOwnership }) {
+function LegacyPropertyTypePage({
+  data,
+  propertyType,
+}: {
+  data: CoOwnership;
+  propertyType: string;
+}) {
   const owner = propertyTypeOwnerOf(data);
   const declarer = owner?.spouse || emptyPerson();
   const date = parseDatePartsKh(data.date);
@@ -43,7 +49,7 @@ function LegacyPropertyTypePage({ data }: { data: CoOwnership }) {
   const wifeName = ownerIsWife ? owner?.name : declarer.name;
 
   return (
-    <A4Page mode="flow" className={PAGE}>
+    <A4Page mode="fixed" className={PAGE}>
       <KingdomHeader title="លិខិតបញ្ជាក់ប្រភេទទ្រព្យ" />
       <div className="mt-2">
         <div className={cn(ROW, "pl-[16mm]")}>
@@ -109,7 +115,7 @@ function LegacyPropertyTypePage({ data }: { data: CoOwnership }) {
           <D v={owner?.gender} grow={0.6} />
           <L>អាយុ</L>
           <D v={ageKh(owner?.birthYear || "", data.date)} grow={0.6} />
-          <L>ឆ្នាំ ពិតជាទ្រព្យផ្ទាល់ខ្លួន</L>
+          <L>ឆ្នាំ ពិតជា{propertyType.trim()}</L>
         </div>
         <div className={ROW}>
           <L>របស់ឈ្មោះ</L>
@@ -177,9 +183,15 @@ function LegacyPropertyTypePage({ data }: { data: CoOwnership }) {
   );
 }
 
-export function PropertyTypePage({ data }: { data: CoOwnership }) {
+export function PropertyTypePage({
+  data,
+  propertyType,
+}: {
+  data: CoOwnership;
+  propertyType: string;
+}) {
   if (!data.undividedCoOwnership) {
-    return <LegacyPropertyTypePage data={data} />;
+    return <LegacyPropertyTypePage data={data} propertyType={propertyType} />;
   }
   const owners = data.owners.slice(0, OWNER_SLOTS);
   const declarer = representativeOf(data) || emptyPerson();

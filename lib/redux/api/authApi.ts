@@ -1,13 +1,12 @@
 import { apiSlice } from './apiSlice';
 import type { AuthenticatedUser } from '../slices/authSlice';
 import { setCredentials, logoutUser } from '../slices/authSlice';
+import {
+  clearStorageUserId,
+  setStorageUserId,
+} from '../../user-scoped-storage';
 
 export interface LoginRequest {
-  email: string;
-  password: string;
-}
-
-export interface RegisterRequest {
   email: string;
   password: string;
 }
@@ -24,8 +23,10 @@ export const authApi = apiSlice.injectEndpoints({
       async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
+          setStorageUserId(data.user.id);
           dispatch(setCredentials({ user: data.user }));
         } catch {
+          clearStorageUserId();
           dispatch(logoutUser());
         }
       },
@@ -40,22 +41,7 @@ export const authApi = apiSlice.injectEndpoints({
       async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
-          dispatch(setCredentials({ user: data.user }));
-        } catch {
-          // handled in component
-        }
-      },
-    }),
-    register: builder.mutation<AuthResponse, RegisterRequest>({
-      query: (credentials) => ({
-        url: '/auth/register',
-        method: 'POST',
-        body: credentials,
-      }),
-      invalidatesTags: ['User'],
-      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
-        try {
-          const { data } = await queryFulfilled;
+          setStorageUserId(data.user.id);
           dispatch(setCredentials({ user: data.user }));
         } catch {
           // handled in component
@@ -72,6 +58,7 @@ export const authApi = apiSlice.injectEndpoints({
         try {
           await queryFulfilled;
         } finally {
+          clearStorageUserId();
           dispatch(logoutUser());
           dispatch(apiSlice.util.resetApiState());
           if (typeof window !== 'undefined') {
@@ -86,6 +73,5 @@ export const authApi = apiSlice.injectEndpoints({
 export const {
   useGetMeQuery,
   useLoginMutation,
-  useRegisterMutation,
   useLogoutMutation,
 } = authApi;

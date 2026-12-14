@@ -1,3 +1,5 @@
+import { getUserScopedStorageKey } from "./user-scoped-storage";
+
 export interface PersonAddress {
   name: string;
   age: string;
@@ -396,8 +398,10 @@ const RECORDS_KEY = "final_sale_deed_records_v1";
 export const finalSaleDeedStorage = {
   getDraft: (): FinalSaleDeed => {
     if (typeof window === "undefined") return emptyFinalSaleDeed();
+    const storageKey = getUserScopedStorageKey(DRAFT_KEY);
+    if (!storageKey) return emptyFinalSaleDeed();
     try {
-      const data = localStorage.getItem(DRAFT_KEY);
+      const data = localStorage.getItem(storageKey);
       if (data) return JSON.parse(data);
     } catch {}
     return emptyFinalSaleDeed();
@@ -405,22 +409,28 @@ export const finalSaleDeedStorage = {
 
   saveDraft: (deed: FinalSaleDeed) => {
     if (typeof window === "undefined") return;
+    const storageKey = getUserScopedStorageKey(DRAFT_KEY);
+    if (!storageKey) return;
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(deed));
+      localStorage.setItem(storageKey, JSON.stringify(deed));
     } catch {}
   },
 
   clearDraft: () => {
     if (typeof window === "undefined") return;
+    const storageKey = getUserScopedStorageKey(DRAFT_KEY);
+    if (!storageKey) return;
     try {
-      localStorage.removeItem(DRAFT_KEY);
+      localStorage.removeItem(storageKey);
     } catch {}
   },
 
   listRecords: (): FinalSaleDeed[] => {
     if (typeof window === "undefined") return [];
+    const storageKey = getUserScopedStorageKey(RECORDS_KEY);
+    if (!storageKey) return [];
     try {
-      const data = localStorage.getItem(RECORDS_KEY);
+      const data = localStorage.getItem(storageKey);
       if (data) return JSON.parse(data);
     } catch {}
     return [];
@@ -428,6 +438,8 @@ export const finalSaleDeedStorage = {
 
   saveRecord: (deed: FinalSaleDeed): FinalSaleDeed[] => {
     if (typeof window === "undefined") return [];
+    const storageKey = getUserScopedStorageKey(RECORDS_KEY);
+    if (!storageKey) return [];
     try {
       const records = finalSaleDeedStorage.listRecords();
       const updatedDeed = { ...deed, updatedAt: new Date().toISOString() };
@@ -439,7 +451,7 @@ export const finalSaleDeedStorage = {
       } else {
         nextRecords = [updatedDeed, ...records];
       }
-      localStorage.setItem(RECORDS_KEY, JSON.stringify(nextRecords));
+      localStorage.setItem(storageKey, JSON.stringify(nextRecords));
       return nextRecords;
     } catch {}
     return [];
@@ -447,10 +459,12 @@ export const finalSaleDeedStorage = {
 
   deleteRecord: (id: string): FinalSaleDeed[] => {
     if (typeof window === "undefined") return [];
+    const storageKey = getUserScopedStorageKey(RECORDS_KEY);
+    if (!storageKey) return [];
     try {
       const records = finalSaleDeedStorage.listRecords();
       const nextRecords = records.filter((r) => r.id !== id);
-      localStorage.setItem(RECORDS_KEY, JSON.stringify(nextRecords));
+      localStorage.setItem(storageKey, JSON.stringify(nextRecords));
       return nextRecords;
     } catch {}
     return [];
@@ -458,6 +472,8 @@ export const finalSaleDeedStorage = {
 
   duplicateRecord: (id: string): FinalSaleDeed | null => {
     if (typeof window === "undefined") return null;
+    const storageKey = getUserScopedStorageKey(RECORDS_KEY);
+    if (!storageKey) return null;
     try {
       const records = finalSaleDeedStorage.listRecords();
       const target = records.find((r) => r.id === id);
@@ -472,7 +488,7 @@ export const finalSaleDeedStorage = {
         updatedAt: new Date().toISOString(),
       };
       const nextRecords = [copy, ...records];
-      localStorage.setItem(RECORDS_KEY, JSON.stringify(nextRecords));
+      localStorage.setItem(storageKey, JSON.stringify(nextRecords));
       return copy;
     } catch {}
     return null;

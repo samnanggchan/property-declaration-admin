@@ -23,6 +23,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   try {
     const response = await fetch(url, {
       ...options,
+      credentials: "include",
       headers: { "Content-Type": "application/json", ...options?.headers },
     });
     if (!response.ok) throw new Error(`Request failed: ${response.status}`);
@@ -33,6 +34,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
         const fallbackUrl = url.replace(API_BASE, "/api/v1");
         const fallbackResp = await fetch(fallbackUrl, {
           ...options,
+          credentials: "include",
           headers: { "Content-Type": "application/json", ...options?.headers },
         });
         if (fallbackResp.ok) {
@@ -158,8 +160,6 @@ export interface BulkUpdateReport {
 
 export interface BulkUpdateOptions {
   dryRun?: boolean;
-  tableName?: string;
-  columnName?: string;
   batchSize?: number;
   operation?: "update" | "upsert" | "seed_old" | "insert_new";
 }
@@ -174,8 +174,6 @@ export const parcelsApi = {
 
     const q = new URLSearchParams();
     if (options?.dryRun !== undefined) q.set("dryRun", String(options.dryRun));
-    if (options?.tableName) q.set("tableName", options.tableName);
-    if (options?.columnName) q.set("columnName", options.columnName);
     if (options?.batchSize) q.set("batchSize", String(options.batchSize));
     if (options?.operation) q.set("operation", options.operation);
 
@@ -184,6 +182,7 @@ export const parcelsApi = {
 
     const res = await fetch(url, {
       method: "POST",
+      credentials: "include",
       body: formData,
     });
 

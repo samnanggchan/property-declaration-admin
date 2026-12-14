@@ -26,12 +26,17 @@ import { transferApplicationsApi } from "@/lib/api";
 import { coOwnershipFromTransfer } from "@/lib/co-ownership-from-transfer";
 import { CoOwnershipPrint } from "@/components/co-ownership-print";
 import { printCleanDocument } from "@/lib/print-service";
+import type { CoOwnershipDocumentId } from "@/lib/co-ownership-documents";
+import { getDocuments } from "@/lib/co-ownership-documents";
+import { getUserScopedStorageKey } from "@/lib/user-scoped-storage";
 
 const TRANSFER_DRAFT_STORAGE_KEY = "transfer_application_draft_v1";
 
 function readJson(key: string): unknown {
+  const storageKey = getUserScopedStorageKey(key);
+  if (!storageKey) return null;
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = window.localStorage.getItem(storageKey);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -121,11 +126,57 @@ export function CoOwnershipView() {
     () => (transfer ? coOwnershipFromTransfer(transfer, extras) : extras),
     [transfer, extras],
   );
+  const { propertyType } = useMemo(() => {
+    const selectedBuyer = transfer?.buyers.find(
+      (buyer) =>
+        getDocuments(buyer.property_classification, buyer.owners.length)
+          .length > 0,
+    );
+    const firstBuyer = transfer?.buyers[0];
+    return {
+      propertyType:
+        selectedBuyer?.property_classification ??
+        firstBuyer?.property_classification ??
+        "",
+    };
+  }, [transfer]);
+  const documents = useMemo(
+    () => getDocuments(propertyType, data.owners.length),
+    [data.owners.length, propertyType],
+  );
+  const totalPages = documents.reduce(
+    (total, document) => total + document.pages,
+    0,
+  );
+  const [pageSelection, setPageSelection] = useState<{
+    propertyType: string;
+    pageFilter: "all" | CoOwnershipDocumentId;
+  }>({ propertyType, pageFilter: "all" });
+  if (pageSelection.propertyType !== propertyType) {
+    setPageSelection({ propertyType, pageFilter: "all" });
+  }
+  const pageFilter = pageSelection.pageFilter;
+  const setPageFilter = (filter: "all" | CoOwnershipDocumentId) =>
+    setPageSelection({ propertyType, pageFilter: filter });
+
+  const visibleDocuments =
+    pageFilter === "all"
+      ? documents
+      : documents.filter((document) => document.id === pageFilter);
+  const visiblePages = visibleDocuments.reduce(
+    (total, document) => total + document.pages,
+    0,
+  );
+  const printTitle = visibleDocuments
+    .map((document) => document.label)
+    .join(" - ");
 
   useEffect(() => {
     if (!loaded) return;
+    const storageKey = getUserScopedStorageKey(DRAFT_KEY);
+    if (!storageKey) return;
     try {
-      window.localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+      window.localStorage.setItem(storageKey, JSON.stringify(data));
     } catch {
       // storage full or blocked – keep working in memory
     }
@@ -153,13 +204,18 @@ export function CoOwnershipView() {
   const sharesValid = isSharesValid(owners);
 
   const handlePrint = () => {
-    if (data.undividedCoOwnership && !sharesValid) {
+    if (
+      documents.some((document) => document.id === "shares") &&
+      data.undividedCoOwnership &&
+      !sharesValid
+    ) {
       toast.error(
         "ចំណែកម្ចាស់កម្មសិទ្ធិអវិភាគត្រូវសរុបឱ្យបាន ១០០% មុនពេលបោះពុម្ព។",
       );
       return;
     }
     if (
+      documents.some((document) => document.id === "rep") &&
       data.representativeRequired &&
       (data.representativeIndex < 0 ||
         data.representativeIndex >= data.owners.length)
@@ -167,8 +223,9 @@ export function CoOwnershipView() {
       toast.error("សូមជ្រើសរើសអ្នកតំណាងពីបញ្ជីម្ចាស់រួមមុនពេលបោះពុម្ព។");
       return;
     }
+    if (!printTitle) return;
     printCleanDocument("printable-document", {
-      documentTitle: "លក្ខខណ្ឌនៃចំណែកទ្រព្យអវិភាគ",
+      documentTitle: printTitle,
       pageSize: "A4 portrait",
       pagePadding: "0",
     });
@@ -194,19 +251,61 @@ export function CoOwnershipView() {
             <RefreshCw className="h-3.5 w-3.5" />
             <span>ធ្វើបច្ចុប្បន្នភាព</span>
           </button>
+          <span className="rounded-full border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700">
+            សរុប {kh(totalPages)} ទំព័រ
+          </span>
           <button
             type="button"
             onClick={handlePrint}
+            disabled={!visibleDocuments.length}
             className={`${BTN} bg-slate-900 text-white hover:bg-slate-800`}
           >
             <Printer className="h-3.5 w-3.5" />
-            <span>
-              បោះពុម្ព{" "}
-              {kh(data.undividedCoOwnership && data.owners.length > 3 ? 4 : 3)}{" "}
-              ទំព័រ (A4)
-            </span>
+            <span>បោះពុម្ព {kh(visiblePages)} ទំព័រ (A4)</span>
           </button>
         </div>
+      </div>
+
+      <div className="mx-auto mb-3 flex max-w-[900px] flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 print:hidden">
+        <button
+          type="button"
+          onClick={() => setPageFilter("all")}
+          aria-pressed={pageFilter === "all"}
+          className={`${BTN} ${
+            pageFilter === "all"
+              ? "bg-slate-100 text-slate-900"
+              : "text-slate-600 hover:bg-slate-50"
+          }`}
+        >
+          ទាំងអស់ ({kh(totalPages)} ទំព័រ)
+        </button>
+        {documents.map((document, index) => {
+          const firstPage =
+            documents
+              .slice(0, index)
+              .reduce((total, preceding) => total + preceding.pages, 0) + 1;
+          const lastPage = firstPage + document.pages - 1;
+          const pageNumber =
+            document.pages === 1
+              ? kh(firstPage)
+              : `${kh(firstPage)}-${kh(lastPage)}`;
+
+          return (
+            <button
+              key={document.id}
+              type="button"
+              onClick={() => setPageFilter(document.id)}
+              aria-pressed={pageFilter === document.id}
+              className={`${BTN} ${
+                pageFilter === document.id
+                  ? "bg-slate-100 text-slate-900"
+                  : "text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              ទំព័រ {pageNumber} ({document.label})
+            </button>
+          );
+        })}
       </div>
 
       {/* editor: only what the Transfer Application does not have */}
@@ -346,7 +445,12 @@ export function CoOwnershipView() {
           id="printable-document"
           className="bg-white shadow-sm print:shadow-none"
         >
-          <CoOwnershipPrint data={data} />
+          <CoOwnershipPrint
+            data={data}
+            documents={documents}
+            propertyType={propertyType}
+            pageFilter={pageFilter}
+          />
         </div>
       </div>
     </div>

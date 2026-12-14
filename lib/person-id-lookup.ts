@@ -7,6 +7,7 @@ import {
 } from "./transfer-application-types";
 import { LandDeclaration, PersonFields } from "./types";
 import { toArabicNum } from "./utils";
+import { getUserScopedStorageKey } from "./user-scoped-storage";
 
 /**
  * Normalizes an ID card string for matching:
@@ -239,8 +240,10 @@ export async function findPersonByIdCard(
       "transfer_application_draft_v1",
       "perpetual_lease_transfer_draft_v1",
     ]) {
+      const storageKey = getUserScopedStorageKey(key);
+      if (!storageKey) continue;
       try {
-        const raw = window.localStorage.getItem(key);
+        const raw = window.localStorage.getItem(storageKey);
         if (!raw) continue;
         const parsed = JSON.parse(raw) as TransferApplication;
         const match = pickBestMatch(

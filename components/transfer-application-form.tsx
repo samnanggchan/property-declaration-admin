@@ -106,13 +106,16 @@ import {
 import { transferApplicationsApi } from "@/lib/api";
 import { resolvePartyRoleFormatting } from "@/lib/transfer-to-final-sale-deed";
 import { TransferApplicationPrint } from "./transfer-application-print";
+import { getUserScopedStorageKey } from "@/lib/user-scoped-storage";
 
 const STORAGE_KEY = "transfer_application_draft_v1";
 
 function saveDraft(data: TransferApplication) {
   if (typeof window === "undefined") return;
+  const storageKey = getUserScopedStorageKey(STORAGE_KEY);
+  if (!storageKey) return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    localStorage.setItem(storageKey, JSON.stringify(data));
   } catch (e) {
     console.warn("Could not save draft:", e);
   }
@@ -120,8 +123,10 @@ function saveDraft(data: TransferApplication) {
 
 function loadDraft(): TransferApplication {
   if (typeof window === "undefined") return emptyTransferApplication();
+  const storageKey = getUserScopedStorageKey(STORAGE_KEY);
+  if (!storageKey) return emptyTransferApplication();
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return emptyTransferApplication();
     return normalizeTransferApplication(JSON.parse(raw));
   } catch (e) {

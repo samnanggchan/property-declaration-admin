@@ -48,8 +48,6 @@ export default function ParcelsPage() {
 
   // Advanced options
   const [showAdvanced, setShowAdvanced] = React.useState(false);
-  const [tableName, setTableName] = React.useState("parcels");
-  const [columnName, setColumnName] = React.useState("parcel_number");
   const [batchSize, setBatchSize] = React.useState(5000);
   const [dryRun, setDryRun] = React.useState(true);
   const [operation, setOperation] = React.useState<"update" | "upsert" | "seed_old" | "insert_new">("update");
@@ -110,8 +108,6 @@ export default function ParcelsPage() {
     try {
       const options: BulkUpdateOptions = {
         dryRun: isDryRun,
-        tableName: tableName.trim() || "parcels",
-        columnName: columnName.trim() || "parcel_number",
         batchSize: Number(batchSize) || 5000,
         operation,
       };
@@ -411,32 +407,6 @@ export default function ParcelsPage() {
               <CardContent className="p-5 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">ឈ្មោះតារាង (Table Name)</Label>
-                    <Input
-                      value={tableName}
-                      onChange={(e) => setTableName(e.target.value)}
-                      placeholder="parcels"
-                      className="font-mono text-xs h-8"
-                    />
-                    <p className="text-[10px] text-muted-foreground">
-                      តារាងគោលដៅក្នុង PostgreSQL (លំនាំដើម: parcels)
-                    </p>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">ឈ្មោះជួរឈរ (Column Name)</Label>
-                    <Input
-                      value={columnName}
-                      onChange={(e) => setColumnName(e.target.value)}
-                      placeholder="parcel_number"
-                      className="font-mono text-xs h-8"
-                    />
-                    <p className="text-[10px] text-muted-foreground">
-                      ជួរឈរដែលត្រូវកែប្រែ (លំនាំដើម: parcel_number)
-                    </p>
-                  </div>
-
-                  <div className="space-y-1.5">
                     <Label className="text-xs font-semibold">ទំហំកញ្ចប់ UNNEST (Batch Size)</Label>
                     <Input
                       type="number"
@@ -696,7 +666,7 @@ export default function ParcelsPage() {
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
               លោកអ្នករៀបនឹងធ្វើបច្ចុប្បន្នភាពលេខក្បាលដីផ្ទាល់លើ PostgreSQL តារាង{" "}
-              <strong className="font-mono text-foreground">{tableName}.{columnName}</strong> ចំនួន{" "}
+              <strong className="font-mono text-foreground">parcels.parcel_number</strong> ចំនួន{" "}
               <strong className="text-foreground">{file?.name}</strong>។
             </DialogDescription>
           </DialogHeader>

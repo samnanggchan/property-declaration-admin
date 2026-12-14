@@ -154,7 +154,7 @@ Enterprise web administration frontend for the **Property Declaration Management
 ```
 
 ### RTK Query Modules
-- **`authApi` (`lib/redux/api/authApi.ts`)**: `login`, `register`, `logout`, `getMe`.
+- **`authApi` (`lib/redux/api/authApi.ts`)**: `login`, `logout`, `getMe`.
 - **`usersApi` (`lib/redux/api/usersApi.ts`)**: `listUsers`, `getUser`, `createUser`, `updateUser`, `deleteUser`, `uploadAvatar`.
 
 ---

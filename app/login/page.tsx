@@ -9,8 +9,8 @@ import { useLoginMutation } from '@/lib/redux/api/authApi';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('admin@example.com');
-  const [password, setPassword] = useState('Password123!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
   const [login, { isLoading }] = useLoginMutation();
@@ -32,12 +32,6 @@ export default function LoginPage() {
         'Invalid credentials. Please try again.';
       toast.error(errorMsg);
     }
-  };
-
-  const handleFillDemo = (demoEmail: string, demoPass: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    toast.info('Filled credentials');
   };
 
   return (
@@ -153,17 +147,6 @@ export default function LoginPage() {
               </button>
             </form>
 
-            {/* Quick Demo Credentials */}
-            <div className="mt-6 pt-4 border-t border-white/5 flex flex-col items-center gap-1.5 text-xs text-zinc-500">
-              <span>Quick Demo Credentials:</span>
-              <button
-                type="button"
-                onClick={() => handleFillDemo('admin@example.com', 'Password123!')}
-                className="text-zinc-300 hover:text-white underline underline-offset-2 transition-colors cursor-pointer"
-              >
-                admin@example.com (Super Admin)
-              </button>
-            </div>
           </div>
         </ShineBorder>
       </div>

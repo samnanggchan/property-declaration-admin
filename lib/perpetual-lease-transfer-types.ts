@@ -1,3 +1,4 @@
+import { getUserScopedStorageKey } from "./user-scoped-storage";
 import {
   MAX_PARTIES,
   WITNESS_SLOTS,
@@ -134,8 +135,10 @@ const RECORDS_KEY = "perpetual_lease_transfer_records_v1";
 export const perpetualLeaseTransferStorage = {
   getDraft: (): PerpetualLeaseTransfer => {
     if (typeof window === "undefined") return emptyPerpetualLeaseTransfer();
+    const storageKey = getUserScopedStorageKey(DRAFT_KEY);
+    if (!storageKey) return emptyPerpetualLeaseTransfer();
     try {
-      const raw = localStorage.getItem(DRAFT_KEY);
+      const raw = localStorage.getItem(storageKey);
       if (!raw) return emptyPerpetualLeaseTransfer();
       return normalizePerpetualLeaseTransfer(JSON.parse(raw));
     } catch {
@@ -145,8 +148,10 @@ export const perpetualLeaseTransferStorage = {
 
   saveDraft: (data: PerpetualLeaseTransfer) => {
     if (typeof window === "undefined") return;
+    const storageKey = getUserScopedStorageKey(DRAFT_KEY);
+    if (!storageKey) return;
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+      localStorage.setItem(storageKey, JSON.stringify(data));
     } catch (e) {
       console.warn("Could not save perpetual lease draft:", e);
     }
@@ -154,8 +159,10 @@ export const perpetualLeaseTransferStorage = {
 
   listRecords: (): PerpetualLeaseTransfer[] => {
     if (typeof window === "undefined") return [];
+    const storageKey = getUserScopedStorageKey(RECORDS_KEY);
+    if (!storageKey) return [];
     try {
-      const raw = localStorage.getItem(RECORDS_KEY);
+      const raw = localStorage.getItem(storageKey);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       return Array.isArray(parsed)
@@ -175,6 +182,8 @@ export const perpetualLeaseTransferStorage = {
       updatedAt: now,
     };
     if (typeof window === "undefined") return record;
+    const storageKey = getUserScopedStorageKey(RECORDS_KEY);
+    if (!storageKey) return record;
     try {
       const records = perpetualLeaseTransferStorage.listRecords();
       const idx = records.findIndex((r) => r.id === record.id);
@@ -182,7 +191,7 @@ export const perpetualLeaseTransferStorage = {
         idx !== -1
           ? records.map((r, i) => (i === idx ? record : r))
           : [record, ...records];
-      localStorage.setItem(RECORDS_KEY, JSON.stringify(next));
+      localStorage.setItem(storageKey, JSON.stringify(next));
     } catch (e) {
       console.warn("Could not save perpetual lease record:", e);
     }
@@ -191,10 +200,12 @@ export const perpetualLeaseTransferStorage = {
 
   deleteRecord: (id: string): PerpetualLeaseTransfer[] => {
     if (typeof window === "undefined") return [];
+    const storageKey = getUserScopedStorageKey(RECORDS_KEY);
+    if (!storageKey) return [];
     try {
       const records = perpetualLeaseTransferStorage.listRecords();
       const next = records.filter((r) => r.id !== id);
-      localStorage.setItem(RECORDS_KEY, JSON.stringify(next));
+      localStorage.setItem(storageKey, JSON.stringify(next));
       return next;
     } catch {
       return [];

@@ -24,11 +24,25 @@ import {
   formatFraction,
   formatShare,
 } from "@/lib/transfer-application-types";
+import type {
+  CoOwnershipDocument,
+  CoOwnershipDocumentId,
+} from "@/lib/co-ownership-documents";
 
-function OwnerRows({ o, index }: { o: CoOwner; index: number }) {
+function OwnerRows({
+  o,
+  index,
+  compact,
+}: {
+  o: CoOwner;
+  index: number;
+  compact: boolean;
+}) {
+  const rowClassName = compact ? "h-[5.2mm] text-[11px]" : undefined;
+
   return (
     <>
-      <div className={ROW}>
+      <div className={cn(ROW, rowClassName)}>
         <L className="w-[8mm]">{KH_INDEX[index]}-</L>
         <L>ឈ្មោះ</L>
         <D v={o.name} grow={2.4} />
@@ -41,7 +55,7 @@ function OwnerRows({ o, index }: { o: CoOwner; index: number }) {
         <L>មានទីលំនៅបច្ចុប្បន្នផ្ទះលេខ</L>
         <D v={kh(o.houseNo)} grow={0.9} />
       </div>
-      <div className={cn(ROW, "pl-[8mm]")}>
+      <div className={cn(ROW, "pl-[8mm]", rowClassName)}>
         <L>ផ្លូវលេខ</L>
         <D v={kh(o.streetNo)} grow={0.9} />
         <L>ភូមិ</L>
@@ -57,19 +71,25 @@ function OwnerRows({ o, index }: { o: CoOwner; index: number }) {
 }
 
 /** page 1 – លក្ខខណ្ឌនៃចំណែកទ្រព្យអវិភាគ */
-function SharesPage({ data }: { data: CoOwnership }) {
+function SharesPage({
+  data,
+  pages,
+}: {
+  data: CoOwnership;
+  pages: number;
+}) {
   const owners = data.owners;
   const date = parseDatePartsKh(data.date);
   const lunar = lunarParts(data.date);
   const city = cityLabel(data.city);
   const count = kh(String(owners.length).padStart(2, "0"));
   const propertyCount = kh((data.propertyCount || "").padStart(2, "0"));
-  const splitAcrossPages =
-    data.undividedCoOwnership && owners.length > 3;
+  const compact = owners.length >= 4;
+  const splitAcrossPages = pages > 1;
 
   const landParagraph = (
     <div className="mt-3">
-      <div className={cn(ROW, "pl-[16mm]")}>
+      <div className={cn(ROW, "pl-[16mm]", compact && "h-[5.2mm] text-[11px]")}>
         <L>យើងខ្ញុំទាំង</L>
         <D v={count} grow={0.7} />
         <L>
@@ -79,13 +99,13 @@ function SharesPage({ data }: { data: CoOwnership }) {
         <L>សង្កាត់</L>
         <D v={data.sangkat} grow={2} />
       </div>
-      <div className={ROW}>
+      <div className={cn(ROW, compact && "h-[5.2mm] text-[11px]")}>
         <L>ខណ្ឌ</L>
         <D v={data.khan} grow={1.3} />
         <L>{city} ដែលមានវិញ្ញាបនបត្រសម្គាល់ម្ចាស់អចលនវត្ថុលេខ៖</L>
         <D v={kh(data.titleDeedNo)} grow={2} />
       </div>
-      <div className={ROW}>
+      <div className={cn(ROW, compact && "h-[5.2mm] text-[11px]")}>
         <L>និងមានទំហំដី</L>
         <D v={kh(data.area)} grow={1} />
         <L>ហើយមានជាចំណែកភាគហ៊ុនតាមសមាមាត្រដូចខាងក្រោម ៖</L>
@@ -98,7 +118,14 @@ function SharesPage({ data }: { data: CoOwnership }) {
     <>
       <div className="mt-1">
         {owners.map((owner, index) => (
-          <div key={index} className={cn(ROW, "pl-[22mm] pr-[24mm]")}>
+          <div
+            key={index}
+            className={cn(
+              ROW,
+              "pl-[22mm] pr-[24mm]",
+              compact && "h-[5.2mm] text-[11px]",
+            )}
+          >
             <L className="w-[8mm]">{KH_INDEX[index]}-</L>
             <L>ឈ្មោះ</L>
             <D v={owner.name} grow={1.3} />
@@ -179,10 +206,8 @@ function SharesPage({ data }: { data: CoOwnership }) {
   return (
     <>
       <A4Page
-        mode={
-          data.undividedCoOwnership || owners.length <= 3 ? "fixed" : "flow"
-        }
-        className={PAGE}
+        mode="fixed"
+        className={cn(PAGE, compact && "text-[12px] leading-[1.25]")}
       >
         <KingdomHeader title="លក្ខខណ្ឌនៃចំណែកទ្រព្យអវិភាគ" />
         <p className="mt-1 pl-[16mm]">
@@ -190,14 +215,22 @@ function SharesPage({ data }: { data: CoOwnership }) {
         </p>
         <div className="mt-1">
           {owners.map((owner, index) => (
-            <OwnerRows key={index} o={owner} index={index} />
+            <OwnerRows
+              key={index}
+              o={owner}
+              index={index}
+              compact={compact}
+            />
           ))}
         </div>
         {landParagraph}
         {!splitAcrossPages && shareAndCertification}
       </A4Page>
       {splitAcrossPages && (
-        <A4Page mode="fixed" className={PAGE}>
+        <A4Page
+          mode="fixed"
+          className={cn(PAGE, compact && "text-[12px] leading-[1.25]")}
+        >
           {shareAndCertification}
         </A4Page>
       )}
@@ -205,12 +238,48 @@ function SharesPage({ data }: { data: CoOwnership }) {
   );
 }
 
-export function CoOwnershipPrint({ data }: { data: CoOwnership }) {
+function renderDocument(
+  document: CoOwnershipDocument,
+  data: CoOwnership,
+  propertyType: string,
+) {
+  switch (document.id) {
+    case "shares":
+      return <SharesPage key={document.id} data={data} pages={document.pages} />;
+    case "rep":
+      return <RepresentativePage key={document.id} data={data} />;
+    case "type":
+      return (
+        <PropertyTypePage
+          key={document.id}
+          data={data}
+          propertyType={propertyType}
+        />
+      );
+  }
+}
+
+export function CoOwnershipPrint({
+  data,
+  documents,
+  propertyType,
+  pageFilter,
+}: {
+  data: CoOwnership;
+  documents: CoOwnershipDocument[];
+  propertyType: string;
+  pageFilter: "all" | CoOwnershipDocumentId;
+}) {
+  const visibleDocuments =
+    pageFilter === "all"
+      ? documents
+      : documents.filter((document) => document.id === pageFilter);
+
   return (
     <div className="flex flex-col gap-6 print:block print:gap-0">
-      <SharesPage data={data} />
-      <RepresentativePage data={data} />
-      <PropertyTypePage data={data} />
+      {visibleDocuments.map((document) =>
+        renderDocument(document, data, propertyType),
+      )}
     </div>
   );
 }
