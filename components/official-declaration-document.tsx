@@ -3,6 +3,7 @@
 import { PrinterIcon, XIcon, PencilIcon, CheckCircle2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { A4Page } from "@/components/a4-page";
+import { TYPE } from "@/components/print-typography";
 import { printCleanDocument } from "@/lib/print-service";
 import {
   LandDeclaration,
@@ -280,13 +281,13 @@ export function OfficialDeclarationDocument({
         id="printable-document"
         className="printable-area print:p-0 print:m-0 print:w-[210mm] print:max-w-[210mm] print:bg-transparent"
       >
-        <A4Page className="font-battambang text-neutral-900 print:border-none print:shadow-none">
+        <A4Page className={`font-battambang ${TYPE.body} leading-[1.5] text-neutral-900 print:border-none print:shadow-none`}>
           {/* Kingdom of Cambodia Header */}
           <div className="mb-6 text-center">
-            <h2 className="font-moul text-xl tracking-wide text-neutral-950 font-normal">
+            <h2 className={`font-moul ${TYPE.kingdom} tracking-wide text-neutral-950 font-normal`}>
               ព្រះរាជាណាចក្រកម្ពុជា
             </h2>
-            <h3 className="font-moul text-base tracking-wider text-neutral-950 mt-1 font-normal">
+            <h3 className={`font-moul ${TYPE.motto} tracking-wider text-neutral-950 mt-1 font-normal`}>
               ជាតិ សាសនា ព្រះមហាក្សត្រ
             </h3>
             <div className="mx-auto my-2 flex w-32 items-center justify-center">
@@ -298,14 +299,14 @@ export function OfficialDeclarationDocument({
 
           {/* Parcel Information */}
           <div className="mb-5 text-center">
-            <p className="text-base font-bold">
+            <p className={`${TYPE.body} font-bold`}>
               ព័ត៌មានក្បាលដីលេខ:{" "}
               <span className="font-semibold underline decoration-neutral-400 underline-offset-4">
                 {currentDoc.certNumber ||
                   "......................................."}
               </span>
             </p>
-            <p className="mt-1 text-sm font-medium text-neutral-800">
+            <p className={`mt-1 ${TYPE.body} font-medium text-neutral-800`}>
               {currentDoc.location ||
                 "...................................................................................................."}
             </p>
@@ -330,10 +331,10 @@ export function OfficialDeclarationDocument({
 
           {/* Section 3: Property Details (ទ្រព្យសម្បត្តិ) */}
           <div className="mb-4 border-t border-neutral-300 pt-3">
-            <h5 className="mb-2 text-sm font-bold text-neutral-900">
+            <h5 className={`mb-2 ${TYPE.body} font-bold text-neutral-900`}>
               ព័ត៌មានទ្រព្យ (Property Characteristics)
             </h5>
-            <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm">
+            <div className={`grid grid-cols-2 gap-x-8 gap-y-2 ${TYPE.body}`}>
               <div className="flex items-baseline justify-between border-b border-dotted border-neutral-400 pb-1">
                 <span className="font-semibold text-neutral-800">
                   ប្រភេទទ្រព្យ:
@@ -377,7 +378,7 @@ export function OfficialDeclarationDocument({
 
           {/* Section 4: Legal Entity (នីតិបុគ្គល) */}
           <div className="mb-6 border-t border-neutral-300 pt-3">
-            <h5 className="font-moul mb-2 text-center text-base font-normal text-neutral-950">
+            <h5 className={`font-moul mb-2 text-center ${TYPE.body} font-normal text-neutral-950`}>
               នីតិបុគ្គល
             </h5>
             <div className="grid grid-cols-3 gap-2 text-xs text-neutral-700">
@@ -395,7 +396,7 @@ export function OfficialDeclarationDocument({
               </div>
             </div>
             <div className="mt-2 text-center text-xs text-neutral-800">
-              <span className="font-moul font-normal text-sm text-neutral-950">
+              <span className={`font-moul font-normal ${TYPE.body} text-neutral-950`}>
                 អ្នកតំណាង ឬអ្នកគ្រប់គ្រង:
               </span>{" "}
               <span className="font-bold">
@@ -423,7 +424,7 @@ export function OfficialDeclarationDocument({
 
               return (
                 <div className="mt-3 overflow-x-auto">
-                  <table className="w-full border-collapse border-2 border-neutral-800 text-sm">
+                  <table className={`w-full border-collapse border-2 border-neutral-800 ${TYPE.body}`}>
                     <thead>
                       <tr className="bg-neutral-100 text-center font-bold">
                         <th className="w-[30%] border border-neutral-800 px-3 py-1.5 text-left">

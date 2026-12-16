@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { A4Page } from "@/components/a4-page";
+import { TYPE } from "@/components/print-typography";
 import { cn } from "@/lib/utils";
 import {
   CoOwnership,
@@ -23,7 +24,6 @@ import {
   ageKh,
   cityLabel,
   lunarParts,
-  OwnerThumbprints,
 } from "@/components/co-ownership-print-parts";
 import { formatShare } from "@/lib/transfer-application-types";
 
@@ -80,7 +80,7 @@ function LegacyPropertyTypePage({
           <L>។</L>
         </div>
       </div>
-      <p className="mt-1 text-center font-moul text-[12pt] font-normal underline underline-offset-[6px]">
+      <p className={cn("mt-1 text-center font-moul font-normal underline underline-offset-[6px]", TYPE.body)}>
         សូមបញ្ជាក់ថា៖
       </p>
       <div className="mt-1">
@@ -127,7 +127,7 @@ function LegacyPropertyTypePage({
       <p className="mt-2 pl-[16mm]">
         ក្រែងពុំប្រាកដ យើងខ្ញុំសូមផ្តិតមេដៃស្តាំទុកជាភស្តុតាងនៅចំពោះមុខច្បាប់ ។
       </p>
-      <div className="mt-2 flex flex-col items-end gap-1 leading-[1.9]">
+      <div className="mt-2 flex flex-col items-end gap-1 leading-[1.5]">
         <p>
           ថ្ងៃ <W v={lunar.day} w="34mm" /> ខែ <W v={lunar.month} w="20mm" />{" "}
           ឆ្នាំ <W v={lunar.year} w="30mm" /> ព.ស. <W v={lunar.era} w="14mm" />
@@ -137,16 +137,16 @@ function LegacyPropertyTypePage({
           <W v={date.month} w="20mm" /> ឆ្នាំ <W v={date.year} w="16mm" />
         </p>
       </div>
-      <p className="mt-2 pr-[24mm] text-right font-moul text-[12pt] font-normal">
+      <p className={cn("mt-2 pr-[24mm] text-right font-moul font-normal", TYPE.thumbLabel)}>
         ស្នាមមេដៃស្តាំ
       </p>
-      <div className="mt-1 flex justify-end gap-[30mm] pr-[14mm] font-moul text-[11pt] font-normal">
+      <div className={cn("mt-1 flex justify-end gap-[30mm] pr-[14mm] font-moul font-normal", TYPE.body)}>
         <span>ប្តី</span>
         <span>ប្រពន្ធ</span>
       </div>
       <div className="h-[22mm]" />
       <div className="flex">
-        <div className="flex-1 leading-[2]">
+        <div className="flex-1 leading-[1.5]">
           <p className="pl-[26mm]">លេខ <W v={kh(data.certNo)} w="34mm" /></p>
           <p className="pl-[30mm]">បានឃើញ និង បញ្ជាក់ថា៖</p>
           <p className="pl-[10mm]">
@@ -237,7 +237,7 @@ export function PropertyTypePage({
         </div>
       </div>
 
-      <p className="mt-1 text-center font-moul text-[12pt] font-normal underline underline-offset-[6px]">
+      <p className={cn("mt-1 text-center font-moul font-normal underline underline-offset-[6px]", TYPE.body)}>
         សូមបញ្ជាក់ថា៖
       </p>
 
@@ -285,7 +285,7 @@ export function PropertyTypePage({
         ក្រែងពុំប្រាកដ យើងខ្ញុំសូមផ្តិតមេដៃស្តាំទុកជាភស្តុតាងនៅចំពោះមុខច្បាប់ ។
       </p>
 
-      <div className="mt-2 flex flex-col items-end gap-1 leading-[1.9]">
+      <div className="mt-2 flex flex-col items-end gap-1 leading-[1.5]">
         <p>
           ថ្ងៃ <W v={lunar.day} w="34mm" /> ខែ <W v={lunar.month} w="20mm" />{" "}
           ឆ្នាំ <W v={lunar.year} w="30mm" /> ព.ស. <W v={lunar.era} w="14mm" />
@@ -296,13 +296,8 @@ export function PropertyTypePage({
         </p>
       </div>
 
-      <p className="mt-2 pr-[24mm] text-right font-moul text-[12pt] font-normal">
-        ស្នាមមេដៃស្តាំ
-      </p>
-      <OwnerThumbprints owners={owners} compact />
-
       <div className="flex">
-        <div className="flex-1 leading-[2]">
+        <div className="flex-1 leading-[1.5]">
           <p className="pl-[26mm]">
             លេខ <W v={kh(data.certNo)} w="34mm" />
           </p>
@@ -310,22 +305,19 @@ export function PropertyTypePage({
           <p className="pl-[10mm]">
             ឈ្មោះ <W v={declarer.name} w="46mm" /> ពិតជាបានធ្វើការបញ្ជាក់
           </p>
+          <div className="mt-1 pl-[16mm] grid grid-cols-3 gap-x-4 font-semibold">
+            {owners.map((owner, index) => (
+              <span key={`${owner.name}-${index}`} className="min-w-0">
+                {owner.name}
+              </span>
+            ))}
+          </div>
           <p className="pl-[4mm]">
             ប្រភេទទ្រព្យឱ្យឈ្មោះ <W v={declarer.name} w="56mm" />
           </p>
           <p>
             លើប័ណ្ណដីលេខ <W v={kh(data.titleDeedNo)} w="60mm" /> ប្រាកដមែន។
           </p>
-        </div>
-        <div className="grid w-[100mm] grid-cols-5 gap-1 pt-[8mm] font-semibold">
-          {owners.map((owner, index) => (
-            <div key={index} className="text-center text-[9px]">
-              <span className="block text-[8px]">
-                ម្ចាស់ទី{kh(String(index + 1))}
-              </span>
-              <W v={owner.name} w="18mm" />
-            </div>
-          ))}
         </div>
       </div>
 

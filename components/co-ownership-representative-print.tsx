@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { A4Page } from "@/components/a4-page";
+import { TYPE } from "@/components/print-typography";
 import { cn } from "@/lib/utils";
 import {
   CoOwner,
@@ -56,7 +57,10 @@ export function RepresentativePage({ data }: { data: CoOwnership }) {
   const b = data.boundaries;
 
   return (
-    <A4Page mode={data.undividedCoOwnership ? "fixed" : "flow"} className={PAGE}>
+    <A4Page
+      mode={data.undividedCoOwnership ? "fixed" : "flow"}
+      className={PAGE}
+    >
       <KingdomHeader title="លិខិតជ្រើសតាំងអ្នកតំណាង" />
 
       <p className="mt-1 pl-[16mm]">
@@ -108,7 +112,7 @@ export function RepresentativePage({ data }: { data: CoOwnership }) {
         <span className="flex-[1.6_1_0%]" />
       </div>
 
-      <p className="mt-1 text-justify indent-[16mm] leading-[2]">
+      <p className="mt-1 text-justify indent-[16mm] leading-[1.5]">
         ដោយក្បាលដីខាងលើនេះមិនអាចពុះបំបែកជាចំណែក យើងខ្ញុំទាំងអស់បានព្រមព្រៀង
         និងឯកភាពគ្នារក្សាដីនេះទុកនៅជាកម្មសិទ្ធិអវិភាគ
         ហើយសូមជ្រើសតាំងកម្មសិទ្ធិករនៃទ្រព្យអវិភាគម្នាក់គឺឈ្មោះ
@@ -144,8 +148,8 @@ export function RepresentativePage({ data }: { data: CoOwnership }) {
         <D v={others.map((o) => o.name).join("   ")} grow={1} />
       </div>
 
-      <div className="mt-2 text-center leading-[1.9]">
-        <p className="font-moul text-[11pt] font-normal">
+      <div className="mt-2 text-center leading-[1.5]">
+        <p className={cn("font-moul font-normal", TYPE.body)}>
           លេខ <W v={kh(data.certNo)} w="36mm" />
         </p>
         <p>ស្នាមមេដៃទាំងនេះ បានផ្តិតមេដៃនៅចំពោះមុខយើងក្រោយពីបាន</p>

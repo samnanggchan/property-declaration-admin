@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { A4Page } from "@/components/a4-page";
+import { TYPE } from "@/components/print-typography";
 import {
   SellerParty,
   BuyerParty,
@@ -392,15 +393,15 @@ export function PerpetualLeaseTransferPrint({
       {showP1 && (
         <A4Page
           mode="fixed"
-          className="bg-white text-black font-battambang text-[15px] leading-[1.85] flex flex-col justify-between pt-3 pb-3 px-8 print:shadow-none shadow-md mb-8 print:mb-0 print:border-none"
+          className={cn("bg-white text-black font-battambang leading-[1.5] flex flex-col justify-between pt-3 pb-3 px-8 print:shadow-none shadow-md mb-8 print:mb-0 print:border-none", TYPE.body)}
         >
           <div className="space-y-2.5">
             {/* Header: Kingdom of Cambodia + Right Department */}
             <div className="relative text-center pt-1">
-              <h1 className="font-moul text-[15px] tracking-wide text-black">
+              <h1 className={cn("font-moul tracking-wide text-black", TYPE.kingdom)}>
                 ព្រះរាជាណាចក្រកម្ពុជា
               </h1>
-              <h2 className="font-moul text-[14px] tracking-wide text-black mt-1">
+              <h2 className={cn("font-moul tracking-wide text-black mt-1", TYPE.motto)}>
                 ជាតិ សាសនា ព្រះមហាក្សត្រ
               </h2>
 
@@ -421,7 +422,7 @@ export function PerpetualLeaseTransferPrint({
                     className="h-8 w-auto object-contain inline-block"
                   />
                 ) : (
-                  <span className="font-moul text-[14px] text-blue-900 tracking-wide whitespace-nowrap block">
+                  <span className={cn("font-moul text-blue-900 tracking-wide whitespace-nowrap block", TYPE.body)}>
                     មន្ទីរ ដ.ន.ស.ស {appCity}
                   </span>
                 )}
@@ -430,13 +431,13 @@ export function PerpetualLeaseTransferPrint({
 
             {/* Document Main Title */}
             <div className="pt-2 pb-1 text-center">
-              <h2 className="font-moul text-[15px] text-black tracking-wide">
+              <h2 className={cn("font-moul text-black tracking-wide", TYPE.title)}>
                 ពាក្យសុំចុះបញ្ជីអំពីការផ្ទេរសិទ្ធិជួលអចិន្រ្តៃយ៍
               </h2>
             </div>
 
             {/* 7-Line Applicant Paragraph (Exact match to original page 1) */}
-            <div className="w-full space-y-1 text-[15px] leading-[1.85] font-battambang text-black">
+            <div className={cn("w-full space-y-1 leading-[1.5] font-battambang text-black", TYPE.body)}>
               {/* Line 1: Buyer (បុគ្គលមានសិទ្ធិចុះបញ្ជី) */}
               <div className="flex items-baseline w-full">
                 <span className="w-10 shrink-0 inline-block" />
@@ -455,7 +456,7 @@ export function PerpetualLeaseTransferPrint({
                   value={ageNumber(primaryBuyer.dob)}
                   className="w-14 mx-1 text-center"
                 />
-                <span className="shrink-0 ml-0.5 text-[15px]">
+                <span className={cn("shrink-0 ml-0.5", TYPE.body)}>
                   ឆ្នាំ
                   <sup className="text-[11px] font-normal leading-none">
                     (១)
@@ -533,7 +534,7 @@ export function PerpetualLeaseTransferPrint({
                   value={ageNumber(primarySeller.dob)}
                   className="w-14 mx-1 text-center"
                 />
-                <span className="shrink-0 ml-0.5 text-[15px]">ឆ្នាំ</span>
+                <span className={cn("shrink-0 ml-0.5", TYPE.body)}>ឆ្នាំ</span>
               </div>
 
               {/* Line 5 */}
@@ -602,18 +603,18 @@ export function PerpetualLeaseTransferPrint({
             </div>
 
             {/* Salutation */}
-            <div className="pt-2 text-center leading-relaxed font-moul">
-              <h3 className="text-[14px] text-black underline">សូមគោរពជូន</h3>
-              <p className="text-[14px] text-black mt-1">
+            <div className="pt-2 text-center leading-[1.5] font-moul">
+              <h3 className={cn("text-black underline", TYPE.body)}>សូមគោរពជូន</h3>
+              <p className={cn("text-black mt-1", TYPE.body)}>
                 លោកប្រធានមន្ទីររៀបចំដែនដី នគរូបនីយកម្ម សំណង់ និងសុរិយោដី{" "}
                 {appCity}
               </p>
             </div>
 
             {/* Subject & Reference */}
-            <div className="pt-1 space-y-1 text-[15px] leading-[1.8] font-battambang">
+            <div className={cn("pt-1 space-y-1 leading-[1.5] font-battambang", TYPE.body)}>
               <div className="flex items-start gap-1">
-                <span className="font-moul shrink-0 w-24 underline text-[14px]">
+                <span className={cn("font-moul shrink-0 w-24 underline", TYPE.body)}>
                   កម្មវត្ថុ
                 </span>
                 <div className="flex-1">
@@ -632,7 +633,7 @@ export function PerpetualLeaseTransferPrint({
                     }
                     className="flex-1 mx-1.5 font-semibold text-black"
                   />
-                  <span className="text-[15px] text-black">
+                  <span className={cn("text-black", TYPE.body)}>
                     (សិទ្ធិជួលអចិន្រ្តៃយ៍ទាំងមូល ឬសិទ្ធិជួលអចិន្រ្តៃយ៍មួយផ្នែក
                     ឬចំណែកសិទ្ធិជួលអចិន្រ្តៃយ៍អវិភាគទាំងមូល
                     ឬចំណែកសិទ្ធិជួលអចិន្រ្តៃយ៍អវិភាគមួយផ្នែក)
@@ -641,7 +642,7 @@ export function PerpetualLeaseTransferPrint({
               </div>
 
               <div className="flex items-start gap-1">
-                <span className="font-moul shrink-0 w-24 underline text-[14px]">
+                <span className={cn("font-moul shrink-0 w-24 underline", TYPE.body)}>
                   យោង
                 </span>
                 <div className="flex-1 flex items-baseline">
@@ -679,7 +680,7 @@ export function PerpetualLeaseTransferPrint({
             </div>
 
             {/* Intro Sentence */}
-            <div className="pt-1 text-[15px] font-battambang">
+            <div className={cn("pt-1 font-battambang", TYPE.body)}>
               <p className="indent-8 font-medium">
                 តាមកម្មវត្ថុ និងយោងខាងលើ
                 យើងខ្ញុំសូមស្នើសុំចុះបញ្ជីអំពីការផ្ទេរសិទ្ធិជួលអចិន្រ្តៃយ៍ដូចខាងក្រោម
@@ -688,7 +689,7 @@ export function PerpetualLeaseTransferPrint({
             </div>
 
             {/* Section ក: គោលបំណងនៃការចុះបញ្ជី */}
-            <div className="text-[15px] leading-relaxed font-battambang">
+            <div className={cn("leading-[1.5] font-battambang", TYPE.body)}>
               <h4 className="text-black">ក- គោលបំណងនៃការចុះបញ្ជី ៖</h4>
               <div className="ml-6 space-y-0.5">
                 <div className="flex items-center gap-2">
@@ -742,7 +743,7 @@ export function PerpetualLeaseTransferPrint({
             </div>
 
             {/* Section ខ: មូលហេតុ (First 3 on page 1) */}
-            <div className="text-[15px] leading-relaxed font-battambang">
+            <div className={cn("leading-[1.5] font-battambang", TYPE.body)}>
               <h4 className="text-black">ខ- មូលហេតុ ៖</h4>
               <div className="ml-6 space-y-0.5">
                 <div className="flex flex-wrap items-baseline gap-1">
@@ -863,11 +864,11 @@ export function PerpetualLeaseTransferPrint({
       {showP2 && (
         <A4Page
           mode="fixed"
-          className="bg-white text-black font-battambang text-[15px] leading-[1.85] flex flex-col justify-between pt-4 pb-4 px-8 print:shadow-none shadow-md mb-8 print:mb-0 print:border-none"
+          className={cn("bg-white text-black font-battambang leading-[1.5] flex flex-col justify-between pt-4 pb-4 px-8 print:shadow-none shadow-md mb-8 print:mb-0 print:border-none", TYPE.body)}
         >
-          <div className="space-y-3 font-battambang text-[15px]">
+          <div className={cn("space-y-3 font-battambang", TYPE.body)}>
             {/* Continuation of Section ខ from Page 1 (Exact match to Photo 2) */}
-            <div className="text-[15px] leading-relaxed">
+            <div className={cn("leading-[1.5]", TYPE.body)}>
               <div className="ml-6 space-y-0.5">
                 <div className="flex flex-wrap items-baseline gap-1">
                   <span className="font-bold w-4 text-center">
@@ -1031,7 +1032,7 @@ export function PerpetualLeaseTransferPrint({
             </div>
 
             {/* Section គ: ព័ត៌មានបុគ្គល (Exact match to Photo 2) */}
-            <div className="text-[15px] leading-[1.75]">
+            <div className={cn("leading-[1.5]", TYPE.body)}>
               <h4 className="text-black mb-1">គ- បុគ្គលមានសិទ្ធិចុះបញ្ជី</h4>
 
               {/* Buyer / Transferee (បុគ្គលមានសិទ្ធិចុះបញ្ជី) */}
@@ -1085,7 +1086,7 @@ export function PerpetualLeaseTransferPrint({
               </div>
 
               {/* Seller / Transferor (បុគ្គលមានកាតព្វកិច្ចចុះបញ្ជី) */}
-              <h4 className=" text-black mt-3 mb-1">
+              <h4 className="text-black mt-3 mb-1">
                 – បុគ្គលមានកាតព្វកិច្ចចុះបញ្ជី
               </h4>
 
@@ -1140,8 +1141,8 @@ export function PerpetualLeaseTransferPrint({
             </div>
 
             {/* Section ឃ: ចំណុចផ្សេងៗទៀតដែលត្រូវចុះបញ្ជី (Exact match to Photo 2) */}
-            <div className="text-[15px] leading-[1.9]">
-              <h4 className=" text-black mb-1">
+            <div className={cn("leading-[1.5]", TYPE.body)}>
+              <h4 className="text-black mb-1">
                 ឃ- ចំណុចផ្សេងៗទៀតដែលត្រូវចុះបញ្ជី
               </h4>
               <div className="ml-6 space-y-1">
@@ -1160,7 +1161,7 @@ export function PerpetualLeaseTransferPrint({
             </div>
 
             {/* Section ង: អត្តសញ្ញាណ នៃអចលនវត្ថុ (Exact match to Photo 2) */}
-            <div className="text-[15px] leading-[1.9]">
+            <div className={cn("leading-[1.5]", TYPE.body)}>
               <h4 className="text-black mb-1">ង- អត្តសញ្ញាណ នៃអចលនវត្ថុ</h4>
               <div className="ml-6 space-y-1">
                 <div className="flex items-baseline">
@@ -1188,9 +1189,9 @@ export function PerpetualLeaseTransferPrint({
             </div>
 
             {/* Closing Request (Exact match to Photo 2) */}
-            <div className="pt-2 text-[15px] text-justify leading-relaxed indent-8 font-battambang">
+            <div className={cn("pt-2 text-justify leading-[1.5] indent-8 font-battambang", TYPE.body)}>
               អាស្រ័យហេតុនេះ សូមលោក
-              <span className="font-moul text-[14px]">ប្រធានមន្ទីរ</span>{" "}
+              <span className={cn("font-moul", TYPE.body)}>ប្រធានមន្ទីរ</span>{" "}
               មេត្តាពិនិត្យ និងសម្រេចអនុញ្ញាតឱ្យចុះបញ្ជីតាមសំណើខាងលើដោយអនុគ្រោះ។
             </div>
 
@@ -1198,17 +1199,17 @@ export function PerpetualLeaseTransferPrint({
             <div className="pt-4 grid grid-cols-2 gap-4 text-center font-battambang">
               {/* Left: Buyer / Transferee */}
               <div>
-                <p className="font-semibold text-black text-[15px]">
+                <p className={cn("font-semibold text-black", TYPE.body)}>
                   អ្នកមានសិទ្ធិចុះបញ្ជី ឬតំណាង
                 </p>
-                <p className="italic text-neutral-600 text-[13px] mt-0.5">
+                <p className={cn("italic text-neutral-600 mt-0.5", TYPE.thumbLabel)}>
                   (ស្នាមមេដៃស្តាំ)
                 </p>
 
                 {/* Clean open space for physical thumbprint */}
                 <div className="h-20 flex items-center justify-center" />
 
-                <div className="font-semibold text-black text-[15px]">
+                <div className={cn("font-semibold text-black", TYPE.body)}>
                   {cleanPersonName(primaryBuyer.name) || ""}
                   {buyerSpouse?.full_name &&
                     ` និង ${cleanPersonName(buyerSpouse.full_name)}`}
@@ -1218,33 +1219,33 @@ export function PerpetualLeaseTransferPrint({
               {/* Right: Seller / Transferor + Official Dates */}
               <div>
                 {lunarLine ? (
-                  <p className="italic text-neutral-800 text-[13px]">
+                  <p className={cn("italic text-neutral-800", TYPE.body)}>
                     {lunarLine}
                   </p>
                 ) : (
-                  <p className="text-neutral-700 text-[13px]">
+                  <p className={cn("text-neutral-700", TYPE.body)}>
                     ថ្ងៃ {transferDate.day || "............."} ខែ{" "}
                     {transferDate.month || "............."} ឆ្នាំ{" "}
                     {transferDate.year || "................"} ព.ស ២៥.......
                   </p>
                 )}
-                <p className="text-black font-medium text-[14px] mt-0.5">
+                <p className={cn("text-black font-medium mt-0.5", TYPE.body)}>
                   {appCity} ថ្ងៃទី {transferDate.day || "........."} ខែ{" "}
                   {transferDate.month || "..........."} ឆ្នាំ២០
                   {transferDate.year ? transferDate.year.slice(-2) : "......."}
                 </p>
 
-                <p className="font-semibold text-black text-[15px] mt-1.5">
+                <p className={cn("font-semibold text-black mt-1.5", TYPE.body)}>
                   អ្នកមានកាតព្វកិច្ចចុះបញ្ជី ឬតំណាង
                 </p>
-                <p className="italic text-neutral-600 text-[13px] mt-0.5">
+                <p className={cn("italic text-neutral-600 mt-0.5", TYPE.thumbLabel)}>
                   (ស្នាមមេដៃស្តាំ)
                 </p>
 
                 {/* Clean open space for physical thumbprint */}
                 <div className="h-20 flex items-center justify-center" />
 
-                <div className="font-semibold text-black text-[15px]">
+                <div className={cn("font-semibold text-black", TYPE.body)}>
                   {cleanPersonName(primarySeller.name) || ""}
                   {sellerSpouse?.full_name &&
                     ` និង ${cleanPersonName(sellerSpouse.full_name)}`}
@@ -1253,7 +1254,7 @@ export function PerpetualLeaseTransferPrint({
             </div>
 
             {/* Bottom Enclosures (Exact match to Photo 2) */}
-            <div className="pt-2 text-[14px] font-battambang flex items-baseline">
+            <div className={cn("pt-2 font-battambang flex items-baseline", TYPE.body)}>
               <span className="shrink-0 font-medium">ឯកសារភ្ជាប់ ៖</span>
               <DotLine
                 value={data.attachments || null}
@@ -1270,16 +1271,16 @@ export function PerpetualLeaseTransferPrint({
           mode="fixed"
           className="bg-white text-black print:shadow-none shadow-md mb-8 print:mb-0 print:border-none"
         >
-          <div className="justify-between text-[14px] pt-3 pb-3 px-6 h-full flex flex-col font-battambang">
+          <div className={cn("justify-between pt-3 pb-3 px-6 h-full flex flex-col font-battambang", TYPE.body)}>
             <div className="space-y-2">
               <div className="text-center space-y-1">
                 <span className="text-[13px] block text-neutral-600">
                   ឧបសម្ព័ន្ធភ្ជាប់ជាមួយពាក្យសុំចុះបញ្ជីអំពីការផ្ទេរសិទ្ធិជួលអចិន្រ្តៃយ៍
                 </span>
-                <h2 className="font-moul text-[15px] text-black">
+                <h2 className={cn("font-moul text-black", TYPE.title)}>
                   តារាងបញ្ជីឈ្មោះភាគីទទួល (បុគ្គលមានសិទ្ធិចុះបញ្ជី)
                 </h2>
-                <p className="text-[14px] text-neutral-700">
+                <p className={cn("text-neutral-700", TYPE.body)}>
                   ក្បាលដីលេខ ៖{" "}
                   <strong>
                     {data.parcel_and_property.parcel_number || "—"}
@@ -1321,7 +1322,7 @@ export function PerpetualLeaseTransferPrint({
                             {kh(idx + 1)}
                           </td>
                           <td className="border-r border-black p-1 align-top space-y-0.5">
-                            <div className="font-bold text-[14px]">
+                            <div className={cn("font-bold", TYPE.body)}>
                               {cleanPersonName(p.name) || "—"}
                             </div>
                             <div className="text-neutral-700">
@@ -1381,16 +1382,16 @@ export function PerpetualLeaseTransferPrint({
           mode="fixed"
           className="bg-white text-black print:shadow-none shadow-md mb-8 print:mb-0 print:border-none"
         >
-          <div className="justify-between text-[14px] pt-3 pb-3 px-6 h-full flex flex-col font-battambang">
+          <div className={cn("justify-between pt-3 pb-3 px-6 h-full flex flex-col font-battambang", TYPE.body)}>
             <div className="space-y-2">
               <div className="text-center space-y-1">
                 <span className="text-[13px] block text-neutral-600">
                   ឧបសម្ព័ន្ធភ្ជាប់ជាមួយពាក្យសុំចុះបញ្ជីអំពីការផ្ទេរសិទ្ធិជួលអចិន្រ្តៃយ៍
                 </span>
-                <h2 className="font-moul text-[15px] text-black">
+                <h2 className={cn("font-moul text-black", TYPE.title)}>
                   តារាងបញ្ជីឈ្មោះភាគីប្រគល់ (បុគ្គលមានកាតព្វកិច្ចចុះបញ្ជី)
                 </h2>
-                <p className="text-[14px] text-neutral-700">
+                <p className={cn("text-neutral-700", TYPE.body)}>
                   ក្បាលដីលេខ ៖{" "}
                   <strong>
                     {data.parcel_and_property.parcel_number || "—"}
@@ -1432,7 +1433,7 @@ export function PerpetualLeaseTransferPrint({
                             {kh(idx + 1)}
                           </td>
                           <td className="border-r border-black p-1 align-top space-y-0.5">
-                            <div className="font-bold text-[14px]">
+                            <div className={cn("font-bold", TYPE.body)}>
                               {cleanPersonName(p.name) || "—"}
                             </div>
                             <div className="text-neutral-700">

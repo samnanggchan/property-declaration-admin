@@ -6,11 +6,12 @@ import { cn, calculateAgeFromDob, toKhmerNum } from "@/lib/utils";
 import { toKhmerDigits as kh } from "@/lib/inheritance-request-types";
 import { CoOwner, yearOf } from "@/lib/co-ownership-types";
 import { dateStringToKhmerLunar } from "@/lib/khmer-lunar-calendar";
+import { TYPE } from "@/components/print-typography";
 
 export const KH_INDEX = ["១", "២", "៣", "៤", "៥", "៦", "៧", "៨", "៩", "១០"];
 
 export const PAGE =
-  "flex flex-col font-battambang text-[14.5px] leading-[1.45] text-neutral-950";
+  `flex flex-col font-battambang ${TYPE.body} leading-[1.5] text-neutral-950`;
 export const ROW = "flex h-[7.6mm] items-baseline gap-x-1 whitespace-nowrap";
 
 export function L({
@@ -62,10 +63,10 @@ export function W({ v, w }: { v?: string; w: string }) {
 export function KingdomHeader({ title }: { title: string }) {
   return (
     <div className="text-center">
-      <h1 className="font-moul text-[13pt] font-normal tracking-wide">
+      <h1 className={cn("font-moul font-normal tracking-wide", TYPE.kingdom)}>
         ព្រះរាជាណាចក្រកម្ពុជា
       </h1>
-      <h2 className="mt-0.5 font-moul text-[12pt] font-normal tracking-wide">
+      <h2 className={cn("mt-0.5 font-moul font-normal tracking-wide", TYPE.motto)}>
         ជាតិ សាសនា ព្រះមហាក្សត្រ
       </h2>
       <Image
@@ -76,7 +77,7 @@ export function KingdomHeader({ title }: { title: string }) {
         unoptimized
         className="mx-auto my-1 h-[4mm] w-auto object-contain"
       />
-      <h3 className="mt-2 font-moul text-[13pt] font-normal underline underline-offset-[6px]">
+      <h3 className={cn("mt-2 font-moul font-normal underline underline-offset-[6px]", TYPE.title)}>
         {title}
       </h3>
     </div>
@@ -122,11 +123,8 @@ export function cityLabel(city: string) {
 /** office title at the bottom of pages 2 and 3 */
 export function OfficeTitle({ khan }: { khan: string }) {
   return (
-    <div className="mt-1 text-center font-moul text-[11pt] font-normal leading-[1.9]">
-      <p>ប្រធានការិយាល័យរៀបចំដែនដី នគរូបនីយកម្ម</p>
-      <p>
-        សំណង់ និងសុរិយោដី ខណ្ឌ <W v={khan} w="28mm" />
-      </p>
+    <div className={cn("mt-1 text-center font-moul font-normal leading-[1.5]", TYPE.officialSign)}>
+      <p>ហត្ថលេខា និងត្រាមន្ត្រីដែលបញ្ជាក់</p>
     </div>
   );
 }
@@ -152,7 +150,7 @@ export function OwnerThumbprints({
           <div className="w-full truncate border-t border-neutral-500 pt-0.5 text-[10px]">
             ម្ចាស់ទី{KH_INDEX[index]}
           </div>
-          <div className="w-full truncate text-[10px] font-semibold">
+          <div className={cn("w-full truncate font-semibold", TYPE.body)}>
             {owner.name}
           </div>
         </div>

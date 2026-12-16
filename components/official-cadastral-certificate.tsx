@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { A4Page } from "@/components/a4-page";
+import { TYPE } from "@/components/print-typography";
 import { LandDeclaration, CadastralDetails } from "@/lib/types";
 import { declarationsApi } from "@/lib/api";
 
@@ -773,7 +774,7 @@ export function OfficialCadastralCertificate({
       <div id="printable-document" className="printable-area">
         <A4Page
           tone={variant === "HOUSE" && useGreenPaper ? "green" : "white"}
-          className="font-battambang text-neutral-900"
+          className={`font-battambang ${TYPE.body} leading-[1.5] text-neutral-900`}
         >
         {/* =======================
             HEADER SECTION
@@ -807,12 +808,12 @@ export function OfficialCadastralCertificate({
 
           {/* Top Center: Official Form Title */}
           <div className="col-span-6 text-center">
-            <h1 className="font-moul text-base sm:text-lg font-normal tracking-wide text-neutral-900">
+            <h1 className={`font-moul ${TYPE.title} font-normal tracking-wide text-neutral-900`}>
               តារាងសម្រង់វិញ្ញាបនប័ត្រសំគាល់ម្ចាស់អចលនវត្ថុ
             </h1>
-            <p className="mt-1.5 text-xs sm:text-sm font-semibold tracking-wide">
+            <p className={`mt-1.5 ${TYPE.body} font-semibold tracking-wide`}>
               លេខ ៖{" "}
-              <span className="font-mono text-sm underline decoration-neutral-400 underline-offset-4">
+              <span className={`font-mono ${TYPE.body} underline decoration-neutral-400 underline-offset-4`}>
                 {declaration.certNumber ||
                   `${sheetNumber || "12061006"} - ${parcelNumber || "8480"}`}
               </span>
@@ -841,7 +842,7 @@ export function OfficialCadastralCertificate({
                 </p>
                 <p>
                   លេខក្បាលដី :{" "}
-                  <span className="font-bold font-mono text-sm">
+                  <span className={`font-bold font-mono ${TYPE.body}`}>
                     {parcelNumber || "8480"}
                   </span>
                 </p>
@@ -895,17 +896,17 @@ export function OfficialCadastralCertificate({
                 <tr className="bg-neutral-100/80 text-center font-bold text-neutral-950 border-b-2 border-neutral-900">
                   <th
                     colSpan={3}
-                    className="border-r-2 border-neutral-900 px-3 py-2 text-sm tracking-wide"
+                    className={`border-r-2 border-neutral-900 px-3 py-2 ${TYPE.body} tracking-wide`}
                   >
                     អត្តសញ្ញាណដ្ឋានម្ចាស់អចលនវត្ថុ
                   </th>
                   <th
                     colSpan={2}
-                    className="border-r-2 border-neutral-900 px-3 py-2 text-sm tracking-wide"
+                    className={`border-r-2 border-neutral-900 px-3 py-2 ${TYPE.body} tracking-wide`}
                   >
                     ការផ្លាស់ប្តូរ
                   </th>
-                  <th className="px-3 py-2 text-sm tracking-wide"></th>
+                  <th className={`px-3 py-2 ${TYPE.body} tracking-wide`}></th>
                 </tr>
                 {/* Sub Headers */}
                 <tr className="bg-neutral-50 text-center font-semibold text-neutral-900 border-b border-neutral-900 text-xs">
@@ -1337,7 +1338,7 @@ export function OfficialCadastralCertificate({
             <p className="text-neutral-700">
               ភ្នំពេញ ថ្ងៃទី........... ខែ........... ឆ្នាំ ២០...........
             </p>
-            <p className="mt-1 font-bold text-neutral-950 text-sm">
+            <p className={`mt-1 font-bold text-neutral-950 ${TYPE.body}`}>
               ប្រធានមន្ទីររៀបចំដែនដីនគរូបនីយកម្មសំណង់ និងសុរិយោដីរាជធានីភ្នំពេញ
             </p>
             <div className="mt-14 flex items-center justify-center">

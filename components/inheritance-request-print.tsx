@@ -3,6 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { A4Page } from "@/components/a4-page";
+import { TYPE } from "@/components/print-typography";
 import { KHMER_GREGORIAN_MONTHS } from "@/components/cis-date-fill";
 import { cn, calculateAgeFromDob, toArabicNum, toKhmerNum } from "@/lib/utils";
 import {
@@ -83,7 +84,7 @@ interface PrintExtras {
 }
 
 const PAGE =
-  "flex flex-col font-battambang text-[16px] leading-[1.5] text-neutral-950";
+  `flex flex-col font-battambang ${TYPE.body} leading-[1.5] text-neutral-950`;
 const ROW = "flex h-[7.4mm] items-baseline gap-x-1.5 whitespace-nowrap";
 
 function L({
@@ -406,7 +407,7 @@ function TitleBar({
   return (
     <div className="relative pt-1 text-center">
       <div className="relative flex min-h-[7.5mm] items-center justify-center">
-        <h2 className="font-moul text-[16px] font-normal leading-normal text-neutral-900">
+        <h2 className={cn("font-moul font-normal leading-[1.5] text-neutral-900", TYPE.title)}>
           {title}
         </h2>
         <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center">
@@ -472,7 +473,7 @@ function PlaceDateLine({
 function ChiefSign({ name, className }: { name?: string; className?: string }) {
   return (
     <div className={cn("text-center", className)}>
-      <p className="font-moul text-[10.5pt]">ចៅសង្កាត់</p>
+      <p className={cn("font-moul", TYPE.body)}>ចៅសង្កាត់</p>
       <p className="mt-7 font-semibold">{name || "\u00A0"}</p>
     </div>
   );
@@ -839,16 +840,16 @@ export function InheritanceRequestPrint({
         <A4Page mode="fixed" className={PAGE}>
           {/* Kingdom Header */}
           <div className="pt-1 text-center">
-            <h1 className="font-moul text-[13.5pt] font-normal tracking-wide text-neutral-900">
+            <h1 className={cn("font-moul font-normal tracking-wide text-neutral-900", TYPE.kingdom)}>
               ព្រះរាជាណាចក្រកម្ពុជា
             </h1>
-            <h2 className="mt-1 font-moul text-[11.5pt] font-normal tracking-wide text-neutral-900">
+            <h2 className={cn("mt-1 font-moul font-normal tracking-wide text-neutral-900", TYPE.motto)}>
               ជាតិ សាសនា ព្រះមហាក្សត្រ
             </h2>
             <Ornament src={FORM.divider} className="h-[5mm]" />
           </div>
 
-          <h3 className="mt-2 text-center font-moul text-[11.5pt] font-normal text-neutral-900">
+          <h3 className={cn("mt-2 text-center font-moul font-normal text-neutral-900", TYPE.title)}>
             ពាក្យស្នើសុំសន្តតិកម្ម
           </h3>
 
@@ -903,10 +904,10 @@ export function InheritanceRequestPrint({
 
           {/* Addressed To */}
           <div className="mt-4 text-center">
-            <h4 className="font-moul text-[11pt] font-normal text-neutral-900 underline">
+            <h4 className={cn("font-moul font-normal text-neutral-900 underline", TYPE.body)}>
               សូមគោរពជូន
             </h4>
-            <h5 className="mt-1 font-moul text-[10.5pt] font-normal text-neutral-900">
+            <h5 className={cn("mt-1 font-moul font-normal text-neutral-900", TYPE.body)}>
               លោកប្រធានមន្ទីររៀបចំដែនដី នគរូបនីយកម្ម សំណង់ និងសុរិយោដី{" "}
               {x.city || "រាជធានីភ្នំពេញ"}
             </h5>
@@ -916,14 +917,14 @@ export function InheritanceRequestPrint({
           <div className="mt-3 space-y-1">
             {/* តាមរយៈ */}
             <div className={ROW}>
-              <L className="w-[20mm] font-moul text-sm">តាមរយៈ</L>
+              <L className={cn("w-[20mm] font-moul", TYPE.body)}>តាមរយៈ</L>
               <L>: លោកចៅសង្កាត់</L>
               <D v={deathSangkat || sangkat} grow={1} />
             </div>
 
             {/* កម្មវត្ថុ */}
             <div className={ROW}>
-              <L className="w-[20mm] font-moul text-sm">កម្មវត្ថុ</L>
+              <L className={cn("w-[20mm] font-moul", TYPE.body)}>កម្មវត្ថុ</L>
               <L>: ស្នើសុំសន្តតិកម្ម ដី-ផ្ទះមានប័ណ្ណកម្មសិទ្ធិលេខ</L>
               <D v={titleDeedNo} grow={2} />
               <L>ចុះថ្ងៃទី</L>
@@ -951,7 +952,7 @@ export function InheritanceRequestPrint({
 
             {/* មូលហេតុ */}
             <div className={cn(ROW, "gap-x-1")}>
-              <L className="w-[20mm] font-moul text-sm">មូលហេតុ</L>
+              <L className={cn("w-[20mm] font-moul", TYPE.body)}>មូលហេតុ</L>
               <L>: ដី-ផ្ទះនេះជាទ្រព្យរបស់មតកជនឈ្មោះ</L>
               <D v={deceasedNames} grow={2.5} />
               <L>បានទទួលមរណៈភាព</L>
@@ -972,51 +973,51 @@ export function InheritanceRequestPrint({
           <div className="mt-3 space-y-0.5">
             <p className="pl-[20mm]">
               អាស្រ័យដូចបានជម្រាបជូនខាងលើ សូមលោក{" "}
-              <span className="font-moul text-sm">ប្រធានមន្ទីរ</span>{" "}
+              <span className={cn("font-moul", TYPE.body)}>ប្រធានមន្ទីរ</span>{" "}
               មេត្តាពិនិត្យ និងសម្រេចអនុញ្ញាតឲ្យចុះបញ្ជីតាមសំណើខាងលើដោយអនុគ្រោះ។
             </p>
           </div>
 
           {/* Signatures & Certification block */}
-          <div className="mt-1 flex items-start justify-between gap-x-4 pt-2 text-[16px] leading-normal">
+          <div className={cn("mt-1 flex items-start justify-between gap-x-4 pt-2 leading-[1.5]", TYPE.body)}>
             {/* Left: Commune Chief verification (All centered, font 16px) */}
-            <div className="w-[84mm] shrink-0 pt-[15mm] text-[16px]">
+            <div className={cn("w-[84mm] shrink-0 pt-[15mm]", TYPE.body)}>
               {/* លេខ............................ (centered) */}
               <div className="flex justify-center">
-                <div className={cn(ROW, "w-[48mm] justify-center text-[16px]")}>
+                <div className={cn(ROW, "w-[48mm] justify-center", TYPE.body)}>
                   <L className="font-semibold">លេខ</L>
                   <D v={kh(x.letterRefNo)} grow={1} />
                 </div>
               </div>
 
-              <p className="mt-1 text-center font-normal text-[16px]">
+              <p className={cn("mt-1 text-center font-normal", TYPE.body)}>
                 បានឃើញ និងបញ្ជាក់ថា
               </p>
-              <p className="text-center font-normal text-[16px]">
+              <p className={cn("text-center font-normal", TYPE.body)}>
                 ស្នាមមេដៃស្តាំខាងលើពិតជាស្នាមមេដៃ
               </p>
 
               {/* ឈ្មោះ: if 1 person -> center; if 2 persons -> left & right */}
               {activeApplicants.length >= 2 ? (
-                <div className={cn(ROW, "justify-center text-[16px]")}>
+                <div className={cn(ROW, "justify-center", TYPE.body)}>
                   <L>ឈ្មោះ</L>
                   <D v={activeApplicants[0].name} grow={1} />
                   <L>និង</L>
                   <D v={activeApplicants[1].name} grow={1} />
                 </div>
               ) : (
-                <div className={cn(ROW, "justify-center text-[16px]")}>
+                <div className={cn(ROW, "justify-center", TYPE.body)}>
                   <L>ឈ្មោះ</L>
                   <D v={a1.name} grow={1} />
                 </div>
               )}
 
-              <p className="text-center text-[16px]">
+              <p className={cn("text-center", TYPE.body)}>
                 បានផ្តិតចំពោះមុខយើងប្រាកដមែន។
               </p>
 
               {/* ថ្ងៃ... ខែ... ឆ្នាំ... ព.ស២៥... */}
-              <div className="mt-0.5 text-[16px]">
+              <div className={cn("mt-0.5", TYPE.body)}>
                 <LunarLine d={sd} shortEra />
                 <PlaceDateLine
                   d={sd}
@@ -1026,33 +1027,33 @@ export function InheritanceRequestPrint({
 
               {/* ចៅសង្កាត់......................... (centered) */}
               <div className="mt-1 flex justify-center">
-                <div className={cn(ROW, "w-[55mm] justify-center text-[16px]")}>
-                  <L className="font-moul text-[14px]">ចៅសង្កាត់</L>
+                <div className={cn(ROW, "w-[55mm] justify-center", TYPE.body)}>
+                  <L className={cn("font-moul", TYPE.body)}>ចៅសង្កាត់</L>
                   <D v={x.communeChiefName} grow={1} />
                 </div>
               </div>
             </div>
 
             {/* Right: Applicant dates, thumbprint header, thumbprint space & Applicant Name(s) */}
-            <div className="w-[80mm] shrink-0 text-center text-[16px] leading-normal">
+            <div className={cn("w-[80mm] shrink-0 text-center leading-[1.5]", TYPE.body)}>
               <LunarLine d={sd} shortEra />
               <PlaceDateLine
                 d={sd}
                 label={`${a1City || "រាជធានីភ្នំពេញ"} ថ្ងៃទី`}
               />
-              <p className="mt-1 font-moul text-[14px]">ស្នាមមេដៃស្តាំ</p>
+              <p className={cn("mt-1 font-moul", TYPE.thumbLabel)}>ស្នាមមេដៃស្តាំ</p>
 
               {/* Thumbprint space directly under ស្នាមមេដៃស្តាំ */}
               <div className="h-[30mm]" />
 
               {/* Applicant Name(s): if 1 person -> center; if 2 persons -> left & right */}
               {activeApplicants.length >= 2 ? (
-                <div className="grid grid-cols-2 gap-2 text-center font-semibold text-[16px]">
+                <div className={cn("grid grid-cols-2 gap-2 text-center font-semibold", TYPE.body)}>
                   <p>{activeApplicants[0].name}</p>
                   <p>{activeApplicants[1].name}</p>
                 </div>
               ) : (
-                <p className="text-center font-semibold text-[16px]">
+                <p className={cn("text-center font-semibold", TYPE.body)}>
                   {a1.name || "\u00A0"}
                 </p>
               )}
@@ -1074,8 +1075,8 @@ export function InheritanceRequestPrint({
                 <div className="w-[44mm] shrink-0" />
                 {/* តំកល់ទុក លេខ............................ */}
                 <div className="flex flex-1 items-baseline gap-x-1.5 min-w-0">
-                  <L className="font-moul text-[12pt]">តំកល់ទុក</L>
-                  <L className="font-moul text-[12pt] underline decoration-2 underline-offset-[2px]">
+                  <L className={cn("font-moul", TYPE.body)}>តំកល់ទុក</L>
+                  <L className={cn("font-moul underline decoration-2 underline-offset-[2px]", TYPE.body)}>
                     លេខ
                   </L>
                   <D
@@ -1095,7 +1096,7 @@ export function InheritanceRequestPrint({
             </div>
 
             {/* Right: logo box with left and bottom borders */}
-            <div className="w-[52mm] shrink-0 border-b border-l border-neutral-800 pb-1.5 pl-2 pt-1.5 text-[16px] leading-tight">
+            <div className={cn("w-[52mm] shrink-0 border-b border-l border-neutral-800 pb-1.5 pl-2 pt-1.5 leading-[1.5]", TYPE.body)}>
               <p>ក្រដាសលេខ {FORM.paperNo}</p>
               <p>លេខទីទុកឯកសារ</p>
               <Img
@@ -1109,7 +1110,7 @@ export function InheritanceRequestPrint({
           {/* title + deceased */}
           <div className="mt-2">
             <div className={ROW}>
-              <L className="pl-[18mm] font-battambang text-[18px] font-bold">
+              <L className={cn("pl-[18mm] font-battambang font-bold", TYPE.body)}>
                 សំបុត្រដំណរវង្សត្រកូលនៃមតកជន (១)
               </L>
               <D v={deceasedNames} grow={1} />
@@ -1154,7 +1155,7 @@ export function InheritanceRequestPrint({
               <D v={deathSangkat} grow={1.5} />
             </div>
 
-            <p className="my-1.5 text-center font-battambang text-[18px] font-bold">
+            <p className={cn("my-1.5 text-center font-battambang font-bold", TYPE.body)}>
               ដែលអនិច្ចកម្មឥតមានសំបុត្របណ្ដាំ ហើយមានសាច់លោហិតតមក
             </p>
 
@@ -1172,7 +1173,7 @@ export function InheritanceRequestPrint({
 
           {/* surviving spouse */}
           <div className="flex items-stretch gap-1.5">
-            <div className="w-[34mm] shrink-0 self-center text-center leading-tight">
+            <div className="w-[34mm] shrink-0 self-center text-center leading-[1.5]">
               <p>ប្ដីពោះម៉ាយ (២)</p>
               <p>ឬ</p>
               <p>ប្រពន្ធមេម៉ាយ (១)</p>
@@ -1401,7 +1402,7 @@ export function InheritanceRequestPrint({
               <L>យើងខ្ញុំទាំងអស់គ្នាជាកូនបង្កើតរបស់មរតកជន (នាង) (២)</L>
               <D v={deceasedNames} grow={1} />
             </div>
-            <p className="text-[16px] leading-snug text-neutral-800">
+            <p className={cn("leading-[1.5] text-neutral-800", TYPE.body)}>
               (សរសេរតែឈ្មោះកូនដែលមានអាយុពី១៨ឆ្នាំឡើងទៅ
               ឬកូនដែលបានទទួលអត្ថាធិនភាពហើយ)
             </p>
@@ -1472,7 +1473,7 @@ export function InheritanceRequestPrint({
           <div className="mt-2.5 grid grid-cols-[1fr_1.4fr] gap-4">
             {/* Left: Notes & ឈ្មោះ label */}
             <div className="flex flex-col justify-between">
-              <div className="space-y-0.5 text-[16px] leading-tight text-neutral-800">
+              <div className={cn("space-y-0.5 leading-[1.5] text-neutral-800", TYPE.body)}>
                 {NOTES_CONSENT.map((n) => (
                   <p key={n}>{n}</p>
                 ))}
@@ -1485,7 +1486,7 @@ export function InheritanceRequestPrint({
 
             {/* Right: Thumbprint header, thumbprint gap, and adult heir names */}
             <div className="flex flex-col text-center">
-              <p className="font-medium">ស្នាមមេដៃស្តាំ</p>
+              <p className={cn("font-medium", TYPE.thumbLabel)}>ស្នាមមេដៃស្តាំ</p>
               <div className="h-[20mm]" />
               <div className={ROW}>
                 {consentHeirs.length > 0 ? (
@@ -1500,7 +1501,7 @@ export function InheritanceRequestPrint({
           </div>
 
           {/* commune chief */}
-          <div className="mt-2 text-center text-[16px] leading-[1.6]">
+          <div className={cn("mt-2 text-center leading-[1.5]", TYPE.body)}>
             <p>ស្នាមមេដៃទាំងនេះបានផ្តិតនៅចំពោះមុខយើង</p>
             <p>ដែលយើងបានសូត្រសេចក្តីខាងលើនេះយ៉ាងក្បោះក្បាយ</p>
             <p>ហើយអានខ្លាំងៗអោយទាយាទទាំងអស់ស្តាប់មុនពេលផ្តិតមេដៃយល់ព្រម។</p>
@@ -1526,7 +1527,7 @@ export function InheritanceRequestPrint({
             </div>
           </div>
 
-          <p className="my-2 text-center font-moul text-[16px]">
+          <p className={cn("my-2 text-center font-moul", TYPE.body)}>
             យើងខ្ញុំទាំងអស់គ្នា
           </p>
 
@@ -1600,7 +1601,7 @@ export function InheritanceRequestPrint({
           <div className="ml-auto mt-2 w-[100mm] text-center">
             <LunarLine d={sd} shortEra />
             <PlaceDateLine d={sd} label="ធ្វើនៅថ្ងៃទី" />
-            <p className="mt-1 font-medium">ស្នាមមេដៃស្តាំ</p>
+            <p className={cn("mt-1 font-medium", TYPE.thumbLabel)}>ស្នាមមេដៃស្តាំ</p>
             {/* space for council thumbprints */}
             <div className="h-[24mm]" />
           </div>
@@ -1614,7 +1615,7 @@ export function InheritanceRequestPrint({
               ))}
             </div>
 
-            <div className="w-[100mm] shrink-0 text-center text-[16px]">
+            <div className={cn("w-[100mm] shrink-0 text-center", TYPE.body)}>
               <p className="font-medium text-neutral-900">
                 បានឃើញ និងបញ្ជាក់ថាត្រឹមត្រូវ
               </p>
@@ -1638,16 +1639,16 @@ export function InheritanceRequestPrint({
               className="absolute right-0 top-[22mm] h-[8mm] w-auto"
             />
             <div className="pt-1 text-center">
-              <h1 className="font-moul text-[13.5pt] font-normal tracking-wide text-neutral-900">
+              <h1 className={cn("font-moul font-normal tracking-wide text-neutral-900", TYPE.kingdom)}>
                 ព្រះរាជាណាចក្រកម្ពុជា
               </h1>
-              <h2 className="mt-1 font-moul text-[11.5pt] font-normal tracking-wide text-neutral-900">
+              <h2 className={cn("mt-1 font-moul font-normal tracking-wide text-neutral-900", TYPE.motto)}>
                 ជាតិ សាសនា ព្រះមហាក្សត្រ
               </h2>
               <Ornament src={FORM.divider} className="h-[5mm]" />
             </div>
 
-            <div className="mt-1 w-[65mm] text-[16px]">
+            <div className={cn("mt-1 w-[65mm]", TYPE.body)}>
               <p className="font-normal">រាជធានីភ្នំពេញ</p>
               <div className={ROW}>
                 <L>ខណ្ឌ :</L>
@@ -1660,7 +1661,7 @@ export function InheritanceRequestPrint({
             </div>
           </div>
 
-          <h3 className="mt-2 text-center font-moul text-[13.5pt] font-normal text-neutral-900">
+          <h3 className={cn("mt-2 text-center font-moul font-normal text-neutral-900", TYPE.title)}>
             សំបុត្របញ្ជាក់ទាយាទ
           </h3>
 
@@ -1782,16 +1783,16 @@ export function InheritanceRequestPrint({
         <A4Page mode="fixed" className={PAGE}>
           {/* Kingdom Header */}
           <div className="pt-1 text-center">
-            <h1 className="font-moul text-[13.5pt] font-normal tracking-wide text-neutral-900">
+            <h1 className={cn("font-moul font-normal tracking-wide text-neutral-900", TYPE.kingdom)}>
               ព្រះរាជាណាចក្រកម្ពុជា
             </h1>
-            <h2 className="mt-1 font-moul text-[11.5pt] font-normal tracking-wide text-neutral-900">
+            <h2 className={cn("mt-1 font-moul font-normal tracking-wide text-neutral-900", TYPE.motto)}>
               ជាតិ សាសនា ព្រះមហាក្សត្រ
             </h2>
             <Ornament src={FORM.divider} className="h-[5mm]" />
           </div>
 
-          <h3 className="mt-2 text-center font-moul text-[13.5pt] font-normal text-neutral-900">
+          <h3 className={cn("mt-2 text-center font-moul font-normal text-neutral-900", TYPE.title)}>
             កិច្ចសន្យាធានាអះអាង
           </h3>
 
@@ -1833,7 +1834,7 @@ export function InheritanceRequestPrint({
           </div>
 
           {/* Guarantee statement heading */}
-          <h4 className="mt-3 text-center font-moul text-[11pt] font-normal text-neutral-900">
+          <h4 className={cn("mt-3 text-center font-moul font-normal text-neutral-900", TYPE.body)}>
             សូមធ្វើការធានាអះអាងថា
           </h4>
 
@@ -1898,17 +1899,17 @@ export function InheritanceRequestPrint({
           </div>
 
           {/* Declarant Date & Thumbprint Header (Top Right) */}
-          <div className="ml-auto mt-2 w-[82mm] text-center">
+          <div className={cn("ml-auto mt-2 w-[82mm] text-center", TYPE.body)}>
             <PlaceDateLine d={sd} label="ធ្វើនៅថ្ងៃទី" />
-            <p className="mt-1 font-moul text-[10.5pt]">ស្នាមមេដៃស្តាំ</p>
+            <p className={cn("mt-1 font-moul", TYPE.thumbLabel)}>ស្នាមមេដៃស្តាំ</p>
           </div>
 
           {/* Signatures & Certification block */}
-          <div className="mt-2 flex items-start justify-between gap-x-4">
+          <div className={cn("mt-2 flex items-start justify-between gap-x-4 leading-[1.5]", TYPE.body)}>
             {/* Left column: Commune chief certification */}
-            <div className="w-[82mm] shrink-0 text-center leading-normal">
+            <div className="w-[82mm] shrink-0 text-center leading-[1.5]">
               <div className={cn(ROW, "w-[48mm]")}>
-                <L className="font-normal text-[16px]">លេខ</L>
+                <L className={cn("font-normal", TYPE.body)}>លេខ</L>
                 <D v={kh(x.letterRefNo)} grow={1} />
               </div>
               <p className="mt-1 font-bold">បានឃើញ និង បញ្ជាក់ថា</p>
@@ -1929,9 +1930,9 @@ export function InheritanceRequestPrint({
             </div>
 
             {/* Right column: Thumbprint stamp area and applicant name */}
-            <div className="flex w-[82mm] shrink-0 flex-col items-center text-center leading-normal">
+            <div className="flex w-[82mm] shrink-0 flex-col items-center text-center leading-[1.5]">
               <div className="h-[30mm]" />
-              <p className="font-semibold text-center text-[16px]">
+              <p className={cn("font-semibold text-center", TYPE.body)}>
                 {a1.name || "\u00A0"}
               </p>
             </div>

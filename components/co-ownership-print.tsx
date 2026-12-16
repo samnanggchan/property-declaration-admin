@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { A4Page } from "@/components/a4-page";
+import { TYPE } from "@/components/print-typography";
 import { cn } from "@/lib/utils";
 import { CoOwner, CoOwnership, yearOf } from "@/lib/co-ownership-types";
 import { toKhmerDigits as kh } from "@/lib/inheritance-request-types";
@@ -38,7 +39,7 @@ function OwnerRows({
   index: number;
   compact: boolean;
 }) {
-  const rowClassName = compact ? "h-[5.2mm] text-[11px]" : undefined;
+  const rowClassName = compact ? "h-[6.4mm]" : undefined;
 
   return (
     <>
@@ -89,7 +90,7 @@ function SharesPage({
 
   const landParagraph = (
     <div className="mt-3">
-      <div className={cn(ROW, "pl-[16mm]", compact && "h-[5.2mm] text-[11px]")}>
+      <div className={cn(ROW, "pl-[16mm]", compact && "h-[6.4mm]")}>
         <L>យើងខ្ញុំទាំង</L>
         <D v={count} grow={0.7} />
         <L>
@@ -99,13 +100,13 @@ function SharesPage({
         <L>សង្កាត់</L>
         <D v={data.sangkat} grow={2} />
       </div>
-      <div className={cn(ROW, compact && "h-[5.2mm] text-[11px]")}>
+      <div className={cn(ROW, compact && "h-[6.4mm]")}>
         <L>ខណ្ឌ</L>
         <D v={data.khan} grow={1.3} />
         <L>{city} ដែលមានវិញ្ញាបនបត្រសម្គាល់ម្ចាស់អចលនវត្ថុលេខ៖</L>
         <D v={kh(data.titleDeedNo)} grow={2} />
       </div>
-      <div className={cn(ROW, compact && "h-[5.2mm] text-[11px]")}>
+      <div className={cn(ROW, compact && "h-[6.4mm]")}>
         <L>និងមានទំហំដី</L>
         <D v={kh(data.area)} grow={1} />
         <L>ហើយមានជាចំណែកភាគហ៊ុនតាមសមាមាត្រដូចខាងក្រោម ៖</L>
@@ -123,7 +124,7 @@ function SharesPage({
             className={cn(
               ROW,
               "pl-[22mm] pr-[24mm]",
-              compact && "h-[5.2mm] text-[11px]",
+              compact && "h-[6.4mm]",
             )}
           >
             <L className="w-[8mm]">{KH_INDEX[index]}-</L>
@@ -165,7 +166,7 @@ function SharesPage({
           <D v={date.year} grow={0.6} />
         </div>
       </div>
-      <p className="mt-1 pr-[22mm] text-right font-moul text-[12pt] font-normal">
+      <p className={cn("mt-1 pr-[22mm] text-right font-moul font-normal", TYPE.thumbLabel)}>
         ស្នាមមេដៃស្តាំ
       </p>
       {data.undividedCoOwnership ? (
@@ -192,7 +193,7 @@ function SharesPage({
           {city}, ថ្ងៃទី <W v={date.day} w="16mm" /> ខែ{" "}
           <W v={date.month} w="20mm" /> ឆ្នាំ <W v={date.year} w="16mm" />
         </div>
-        <p className="mt-1 pl-[36mm] font-moul text-[11.5pt] font-normal">
+        <p className={cn("mt-1 pl-[36mm] font-moul font-normal", TYPE.officialSign)}>
           ហត្ថលេខា និងត្រាមន្ត្រីដែលបញ្ជាក់
         </p>
         <div className="h-[18mm]" />
@@ -207,7 +208,7 @@ function SharesPage({
     <>
       <A4Page
         mode="fixed"
-        className={cn(PAGE, compact && "text-[12px] leading-[1.25]")}
+        className={PAGE}
       >
         <KingdomHeader title="លក្ខខណ្ឌនៃចំណែកទ្រព្យអវិភាគ" />
         <p className="mt-1 pl-[16mm]">
@@ -229,7 +230,7 @@ function SharesPage({
       {splitAcrossPages && (
         <A4Page
           mode="fixed"
-          className={cn(PAGE, compact && "text-[12px] leading-[1.25]")}
+          className={PAGE}
         >
           {shareAndCertification}
         </A4Page>

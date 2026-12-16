@@ -3,6 +3,7 @@
 import * as React from "react";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TYPE } from "@/components/print-typography";
 import { cn, toKhmerNum } from "@/lib/utils";
 import {
   dateStringToKhmerLunar,
@@ -203,7 +204,7 @@ export function PortraitCadastralDocument({
             className={cn(
               "w-full h-[297mm] max-w-[210mm] bg-white text-neutral-950 p-10 sm:p-12",
               "shadow-xl border border-neutral-300 dark:border-neutral-700",
-              "font-khmer leading-relaxed select-text flex flex-col justify-between relative",
+              `font-khmer ${TYPE.body} leading-[1.5] select-text flex flex-col justify-between relative`,
               "a4-page-sheet a4-page-1",
             )}
           >
@@ -211,10 +212,10 @@ export function PortraitCadastralDocument({
               /* Full Header Mode */
               <div className="space-y-6">
                 <div className="text-center space-y-1">
-                  <h2 className="text-sm font-bold tracking-widest text-neutral-950">
+                  <h2 className={cn("font-bold tracking-widest text-neutral-950", TYPE.kingdom)}>
                     ព្រះរាជាណាចក្រកម្ពុជា
                   </h2>
-                  <h3 className="text-xs font-semibold text-neutral-800">
+                  <h3 className={cn("font-semibold text-neutral-800", TYPE.motto)}>
                     ជាតិ សាសនា ព្រះមហាក្សត្រ
                   </h3>
                   <div className="flex justify-center items-center py-1">
@@ -226,7 +227,7 @@ export function PortraitCadastralDocument({
                   <p className="text-[11px] font-medium text-neutral-800">
                     អគ្គនាយកដ្ឋានសុរិយោដី និងភូមិសាស្ត្រ
                   </p>
-                  <h1 className="text-base font-bold pt-2 text-neutral-950 underline decoration-neutral-900 underline-offset-4">
+                  <h1 className={cn("font-bold pt-2 text-neutral-950 underline decoration-neutral-900 underline-offset-4", TYPE.title)}>
                     វិញ្ញាបនប័ត្រសម្គាល់ម្ចាស់អចលនវត្ថុ
                   </h1>
                 </div>
@@ -364,14 +365,14 @@ export function PortraitCadastralDocument({
                   ) : (
                     /* Full Mode (Complete labels for blank paper) */
                     <>
-                      <p className="font-medium text-blue-950 text-[15px] print:text-[14pt] leading-relaxed tracking-wide text-right">
+                      <p className={cn("font-medium text-blue-950 leading-[1.5] tracking-wide text-right", TYPE.body)}>
                         ថ្ងៃ{docLunar.weekday.replace(/^ថ្ងៃ/, "")}{" "}
                         {toKhmerNum(docLunar.lunarDay)}
                         {docLunar.lunarPhase} ខែ{docLunar.lunarMonthName} ឆ្នាំ
                         {docLunar.zodiacYear} {docLunar.sakYear} ព.ស.{" "}
                         {toKhmerNum(docLunar.buddhistEra)}
                       </p>
-                      <p className="font-medium text-blue-950 text-[15px] print:text-[14pt] leading-relaxed text-right">
+                      <p className={cn("font-medium text-blue-950 leading-[1.5] text-right", TYPE.body)}>
                         ធ្វើនៅ{data.issueLocation || "រាជធានីភ្នំពេញ"} ថ្ងៃទី
                         {toKhmerNum(docLunar.gregorianDay)} ខែ{" "}
                         {KHMER_GREGORIAN_MONTHS[docLunar.gregorianMonth]} ឆ្នាំ
@@ -381,12 +382,12 @@ export function PortraitCadastralDocument({
                   )
                 ) : (
                   <>
-                    <p className="font-bold text-neutral-950 text-[15px] print:text-[14pt] leading-relaxed tracking-widest text-right">
+                    <p className={cn("font-bold text-neutral-950 leading-[1.5] tracking-widest text-right", TYPE.body)}>
                       {
                         "ថ្ងៃ............ ខែ............ ឆ្នាំ............ ព.ស. ២៥......"
                       }
                     </p>
-                    <p className="text-neutral-800 text-[15px] print:text-[14pt] leading-relaxed tracking-wider text-right">
+                    <p className={cn("text-neutral-800 leading-[1.5] tracking-wider text-right", TYPE.body)}>
                       {"ធ្វើនៅ"}
                       {data.issueLocation || "ភ្នំពេញ"}{" "}
                       {"ថ្ងៃទី............ ខែ............ ឆ្នាំ២០......"}
@@ -404,7 +405,7 @@ export function PortraitCadastralDocument({
             className={cn(
               "w-full h-[297mm] max-w-[210mm] bg-white text-neutral-950",
               "shadow-xl border border-neutral-300 dark:border-neutral-700",
-              "font-khmer select-text relative overflow-hidden",
+              `font-khmer ${TYPE.body} leading-[1.5] select-text relative overflow-hidden`,
               "a4-page-sheet a4-page-2",
             )}
           >

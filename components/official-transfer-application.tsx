@@ -3,6 +3,7 @@
 import { PrinterIcon, XIcon, FileTextIcon, LayersIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { A4Page } from "@/components/a4-page";
+import { TYPE } from "@/components/print-typography";
 import { printCleanDocument } from "@/lib/print-service";
 import {
   LandDeclaration,
@@ -154,7 +155,7 @@ function DottedLeader({
     );
   }
   return (
-    <span className="text-neutral-400 font-mono tracking-widest text-[14px] select-none">
+    <span className={`text-neutral-400 font-mono tracking-widest ${TYPE.body} select-none`}>
       {fallback || ".".repeat(minDots)}
     </span>
   );
@@ -295,14 +296,14 @@ export function OfficialTransferApplication({
       {/* =========================================================================
           PAGE 1 (A4 FORMATTED)
           ========================================================================= */}
-      <A4Page className="font-battambang text-[13.5px] leading-[1.8] flex flex-col justify-between mb-8 print:mb-0 print:border-none print:shadow-none">
+      <A4Page className={`font-battambang ${TYPE.body} leading-[1.5] flex flex-col justify-between mb-8 print:mb-0 print:border-none print:shadow-none`}>
         <div className="space-y-3">
           {/* Header: Kingdom of Cambodia */}
           <div className="relative text-center">
-            <h1 className="font-moul text-base sm:text-lg tracking-wide text-neutral-950">
+            <h1 className={`font-moul ${TYPE.kingdom} tracking-wide text-neutral-950`}>
               ព្រះរាជាណាចក្រកម្ពុជា
             </h1>
-            <h2 className="font-moul text-sm sm:text-lg tracking-wide text-neutral-950 mt-1">
+            <h2 className={`font-moul ${TYPE.motto} tracking-wide text-neutral-950 mt-1`}>
               ជាតិ សាសនា ព្រះមហាក្សត្រ
             </h2>
             <div className="my-1.5 flex items-center justify-center">
@@ -325,13 +326,13 @@ export function OfficialTransferApplication({
 
           {/* Document Main Title */}
           <div className="mt-4 mb-6 text-center">
-            <h2 className="font-moul text-lg sm:text-xl text-neutral-950 tracking-wide">
+            <h2 className={`font-moul ${TYPE.title} text-neutral-950 tracking-wide`}>
               ពាក្យសុំចុះបញ្ជីអំពីការផ្ទេរកម្មសិទ្ធិ
             </h2>
           </div>
 
           {/* Section 1: Applicant Identification Paragraph (Seller First Husband/Wife, Buyer Husband/Wife) */}
-          <div className="w-full space-y-1 text-[13.5px] leading-[1.85]">
+          <div className={`w-full space-y-1 ${TYPE.body} leading-[1.5]`}>
             {/* Line 1 */}
             <div className="flex items-baseline w-full">
               <span className="w-8 shrink-0" />
@@ -515,18 +516,18 @@ export function OfficialTransferApplication({
           </div>
 
           {/* Salutation */}
-          <div className="mt-5 text-center leading-relaxed">
-            <h3 className="font-moul text-sm text-neutral-950 underline">
+          <div className="mt-5 text-center leading-[1.5]">
+            <h3 className={`font-moul ${TYPE.body} text-neutral-950 underline`}>
               សូមគោរពជូន
             </h3>
-            <p className="font-moul text-xs text-neutral-950 mt-1">
+            <p className={`font-moul ${TYPE.body} text-neutral-950 mt-1`}>
               លោកប្រធានមន្ទីររៀបចំដែនដី នគរូបនីយកម្ម សំណង់ និងសុរិយោដី
               រាជធានីភ្នំពេញ
             </p>
           </div>
 
           {/* Subject & Reference */}
-          <div className="mt-4 space-y-2 text-[14px] leading-[1.9]">
+          <div className={`mt-4 space-y-2 ${TYPE.body} leading-[1.5]`}>
             <div className="flex items-start gap-1">
               <span className="font-moul shrink-0 w-16 underline">
                 កម្មវត្ថុ :
@@ -536,7 +537,7 @@ export function OfficialTransferApplication({
                 <span className="text-neutral-400 font-mono">
                   .........................................
                 </span>
-                <span className="text-[14px] text-neutral-700">
+                <span className={`${TYPE.body} text-neutral-700`}>
                   {" "}
                   (កម្មសិទ្ធិទាំងមូល ឬកម្មសិទ្ធិមួយផ្នែក
                   ឬចំណែកកម្មសិទ្ធិអវិភាគទាំងមូល ឬចំណែកកម្មសិទ្ធិអវិភាគមួយផ្នែក)
@@ -556,7 +557,7 @@ export function OfficialTransferApplication({
           </div>
 
           {/* Intro Section */}
-          <div className="mt-4 text-[14px]">
+          <div className={`mt-4 ${TYPE.body}`}>
             <p className="ml-17 font-medium">
               តាមកម្មវត្ថុ និងយោងខាងលើនេះ​
               យើងខ្ញុំសូមស្នើសុំចុះបញ្ជីអំពីការផ្ទេរកម្មសិទ្ធិដូចខាងក្រោម ៖
@@ -564,7 +565,7 @@ export function OfficialTransferApplication({
           </div>
 
           {/* Section ក: គោលបំណងនៃការចុះបញ្ជី */}
-          <div className="mt-3 text-[14px] leading-relaxed">
+          <div className={`mt-3 ${TYPE.body} leading-[1.5]`}>
             <h4 className="font-normal text-neutral-950">
               ក- គោលបំណងនៃការចុះបញ្ជី ៖
             </h4>
@@ -608,7 +609,7 @@ export function OfficialTransferApplication({
           </div>
 
           {/* Section ខ: មូលហេតុ */}
-          <div className="mt-4 text-[14px] leading-relaxed">
+          <div className={`mt-4 ${TYPE.body} leading-[1.5]`}>
             <h4 className="font-normal text-neutral-950">ខ- មូលហេតុ ៖</h4>
             <div className="ml-8 mt-1 space-y-1">
               <div className="flex flex-wrap items-center gap-1">
@@ -693,10 +694,10 @@ export function OfficialTransferApplication({
       {/* =========================================================================
           PAGE 2 (A4 FORMATTED)
           ========================================================================= */}
-      <A4Page className="font-battambang text-[13.5px] leading-[1.8] flex flex-col justify-between print:border-none print:shadow-none">
+      <A4Page className={`font-battambang ${TYPE.body} leading-[1.5] flex flex-col justify-between print:border-none print:shadow-none`}>
         <div className="space-y-4">
           {/* Continuation of Section ខ from Page 1 */}
-          <div className="text-[14px] leading-relaxed">
+          <div className={`${TYPE.body} leading-[1.5]`}>
             <div className="ml-8 space-y-1">
               <div className="flex items-center gap-1 text-neutral-800">
                 <span className="font-bold">-</span>
@@ -782,7 +783,7 @@ export function OfficialTransferApplication({
           </div>
 
           {/* Section គ: បុគ្គលមានសិទ្ធិចុះបញ្ជី & បុគ្គលមានកាតព្វកិច្ចចុះបញ្ជី */}
-          <div className="text-[14px] leading-[2.1]">
+          <div className={`${TYPE.body} leading-[1.5]`}>
             <h4 className="font-normal text-neutral-950 mb-1">
               គ- បុគ្គលមានសិទ្ធិចុះបញ្ជី
             </h4>
@@ -964,7 +965,7 @@ export function OfficialTransferApplication({
           </div>
 
           {/* Section ឃ: ចំណុចផ្សេងៗទៀតដែលត្រូវចុះបញ្ជី */}
-          <div className="mt-4 text-[14px] leading-[2.0]">
+          <div className={`mt-4 ${TYPE.body} leading-[1.5]`}>
             <h4 className="font-normal text-neutral-950 mb-1">
               ឃ- ចំណុចផ្សេងៗទៀតដែលត្រូវចុះបញ្ជី
             </h4>
@@ -981,7 +982,7 @@ export function OfficialTransferApplication({
           </div>
 
           {/* Section ង: អត្តសញ្ញាណ នៃអចលនវត្ថុ */}
-          <div className="mt-4 text-[14px] leading-[2.0]">
+          <div className={`mt-4 ${TYPE.body} leading-[1.5]`}>
             <h4 className="font-normal text-neutral-950 mb-1">
               ង- អត្តសញ្ញាណ នៃអចលនវត្ថុ
             </h4>
@@ -1011,19 +1012,19 @@ export function OfficialTransferApplication({
           </div>
 
           {/* Closing Request */}
-          <div className="mt-6 text-[14px] text-justify leading-relaxed indent-8 tracking-[1px]">
+          <div className={`mt-6 ${TYPE.body} text-justify leading-[1.5] indent-8 tracking-[1px]`}>
             អាស្រ័យហេតុនេះ សូមលោក<span className="font-moul">ប្រធានមន្ទីរ</span>{" "}
             មេត្តាពិនិត្យ និងសម្រេចអនុញ្ញាតចុះបញ្ជីតាមសំណើខាងលើដោយអនុគ្រោះ។
           </div>
 
           {/* Signature and Thumbprints Section */}
-          <div className="mt-8 grid grid-cols-2 gap-4 text-xs leading-relaxed">
+          <div className={`mt-8 grid grid-cols-2 gap-4 ${TYPE.body} leading-[1.5]`}>
             {/* Left: Transferor / Seller */}
             <div className="text-center">
-              <p className="font-normal text-neutral-950 text-[11.5px]">
+              <p className={`font-normal text-neutral-950 ${TYPE.body}`}>
                 អ្នកមានសិទ្ធិចុះបញ្ជី ឬតំណាង
               </p>
-              <p className="italic text-neutral-600 text-[11.5px] mt-0.5">
+              <p className={`italic text-neutral-600 ${TYPE.thumbLabel} mt-0.5`}>
                 (ស្នាមមេដៃស្តាំ)
               </p>
 
@@ -1034,7 +1035,7 @@ export function OfficialTransferApplication({
                 </span>
               </div>
 
-              <div className="mt-2 font-semibold text-neutral-950 text-sm">
+              <div className={`mt-2 font-semibold text-neutral-950 ${TYPE.body}`}>
                 {primarySeller.name || (joint.repName ? joint.repName : "")}
                 {secondarySeller && ` និង ${secondarySeller.name}`}
               </div>
@@ -1042,14 +1043,14 @@ export function OfficialTransferApplication({
 
             {/* Right: Transferee / Buyer & Date */}
             <div className="text-center">
-              <p className="text-neutral-700 text-[11.5px]">
+              <p className={`text-neutral-700 ${TYPE.body}`}>
                 ថ្ងៃ {transferDate.day ? transferDate.day : "..............."}{" "}
                 ខែ {transferDate.month ? transferDate.month : "..............."}{" "}
                 ឆ្នាំ{" "}
                 {transferDate.year ? transferDate.year : "................"} ព.ស
                 ២៥.....
               </p>
-              <p className="text-neutral-900 font-medium text-[11.5px] mt-0.5">
+              <p className={`text-neutral-900 font-medium ${TYPE.body} mt-0.5`}>
                 រាជធានីភ្នំពេញ ថ្ងៃទី{" "}
                 {transferDate.day ? transferDate.day : "........."} ខែ{" "}
                 {transferDate.month ? transferDate.month : "..........."}{" "}
@@ -1057,10 +1058,10 @@ export function OfficialTransferApplication({
                 {transferDate.year ? transferDate.year.slice(-2) : "......."}
               </p>
 
-              <p className="font-normal text-neutral-950 text-[11.5px] mt-2">
+              <p className={`font-normal text-neutral-950 ${TYPE.body} mt-2`}>
                 អ្នកមានកាតព្វកិច្ចចុះបញ្ជី ឬតំណាង
               </p>
-              <p className="italic text-neutral-600 text-[11.5px] mt-0.5">
+              <p className={`italic text-neutral-600 ${TYPE.thumbLabel} mt-0.5`}>
                 (ស្នាមមេដៃស្តាំ)
               </p>
 
@@ -1071,7 +1072,7 @@ export function OfficialTransferApplication({
                 </span>
               </div>
 
-              <div className="mt-2 font-semibold text-neutral-950 text-sm">
+              <div className={`mt-2 font-semibold text-neutral-950 ${TYPE.body}`}>
                 {primaryBuyer.name || ""}
                 {secondaryBuyer && ` និង ${secondaryBuyer.name}`}
               </div>
