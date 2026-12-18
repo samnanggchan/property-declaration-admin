@@ -226,11 +226,12 @@ export function representativeOf(c: CoOwnership): CoOwner | null {
 
 /** owner for លិខិតបញ្ជាក់ប្រភេទទ្រព្យ: chosen index, else first with a spouse, else first */
 export function propertyTypeOwnerOf(c: CoOwnership): CoOwner | null {
-  const list = filledOwners(c);
+  const list = c.owners;
   if (!list.length) return null;
   const i = c.propertyTypeOwnerIndex;
-  if (i >= 0 && i < list.length) return list[i];
-  return list.find((o) => o.spouse?.name) || list[0];
+  if (i >= 0 && i < list.length && list[i].name.trim()) return list[i];
+  const named = list.filter((owner) => owner.name.trim());
+  return named.find((o) => o.spouse?.name) || named[0] || null;
 }
 
 /** "22.02.1980" → "1980"; "1980" → "1980" */

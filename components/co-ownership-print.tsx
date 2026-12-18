@@ -21,10 +21,7 @@ import {
 } from "@/components/co-ownership-print-parts";
 import { RepresentativePage } from "@/components/co-ownership-representative-print";
 import { PropertyTypePage } from "@/components/co-ownership-property-type-print";
-import {
-  formatFraction,
-  formatShare,
-} from "@/lib/transfer-application-types";
+import { formatFraction, formatShare } from "@/lib/transfer-application-types";
 import type {
   CoOwnershipDocument,
   CoOwnershipDocumentId,
@@ -72,13 +69,7 @@ function OwnerRows({
 }
 
 /** page 1 – លក្ខខណ្ឌនៃចំណែកទ្រព្យអវិភាគ */
-function SharesPage({
-  data,
-  pages,
-}: {
-  data: CoOwnership;
-  pages: number;
-}) {
+function SharesPage({ data, pages }: { data: CoOwnership; pages: number }) {
   const owners = data.owners;
   const date = parseDatePartsKh(data.date);
   const lunar = lunarParts(data.date);
@@ -121,11 +112,7 @@ function SharesPage({
         {owners.map((owner, index) => (
           <div
             key={index}
-            className={cn(
-              ROW,
-              "pl-[22mm] pr-[24mm]",
-              compact && "h-[6.4mm]",
-            )}
+            className={cn(ROW, "pl-[22mm] pr-[24mm]", compact && "h-[6.4mm]")}
           >
             <L className="w-[8mm]">{KH_INDEX[index]}-</L>
             <L>ឈ្មោះ</L>
@@ -166,72 +153,77 @@ function SharesPage({
           <D v={date.year} grow={0.6} />
         </div>
       </div>
-      <p className={cn("mt-1 pr-[22mm] text-right font-moul font-normal", TYPE.thumbLabel)}>
-        ស្នាមមេដៃស្តាំ
-      </p>
-      {data.undividedCoOwnership ? (
-        <OwnerThumbprints owners={owners} compact />
-      ) : (
-        <div className="h-[14mm]" />
-      )}
+      <div className="mt-1 flex items-start gap-[4mm]">
+        <div className="w-[106mm] shrink-0 pt-[17mm]">
+          <div className="pl-[24mm]">
+            លេខ <W v={kh(data.certNo)} w="38mm" />
+          </div>
+          <p className="mt-1 pl-[30mm]">បានឃើញ និង បញ្ជាក់ថា៖</p>
+          <p className="mt-1 pl-[24mm]">ស្នាមមេដៃស្តាំខាងលើពិតជាស្នាមមេដៃ</p>
+          <div className="mt-1 pl-[12mm]">
+            ឈ្មោះ <W w="62mm" />
+          </div>
+          <p className="mt-1 pl-[24mm]">បានផ្តិតចំពោះមុខយើងប្រាកដមែន។</p>
+          <div className="mt-1 pl-[2mm]">
+            ថ្ងៃ <W v={lunar.day} w="15mm" /> ខែ <W v={lunar.month} w="14mm" />{" "}
+            ឆ្នាំ <W v={lunar.year} w="18mm" /> ព.ស.{" "}
+            <W v={lunar.era} w="12mm" />
+          </div>
+          <div className="mt-1 pl-[8mm]">
+            {city}, ថ្ងៃទី <W v={date.day} w="10mm" /> ខែ{" "}
+            <W v={date.month} w="14mm" /> ឆ្នាំ <W v={date.year} w="10mm" />
+          </div>
+          <p
+            className={cn(
+              "mt-1 pl-[18mm] font-moul font-normal",
+              TYPE.officialSign,
+            )}
+          >
+            ហត្ថលេខា និងត្រាមន្ត្រីដែលបញ្ជាក់
+          </p>
+          <div className="h-[18mm]" />
+          {data.officialName && (
+            <p className="pl-[18mm] font-semibold">{data.officialName}</p>
+          )}
+        </div>
 
-      <div className="flex flex-col">
-        <div className="pl-[40mm]">
-          លេខ <W v={kh(data.certNo)} w="38mm" />
+        <div className="min-w-0 flex-1 pt-[6mm]">
+          <p
+            className={cn("text-center font-moul font-normal", TYPE.thumbLabel)}
+          >
+            ស្នាមមេដៃស្តាំ
+          </p>
+          {data.undividedCoOwnership ? (
+            <OwnerThumbprints
+              owners={owners}
+              compact
+              cellClassName="w-[25mm]"
+            />
+          ) : (
+            <div className="h-[14mm]" />
+          )}
         </div>
-        <p className="mt-1 pl-[52mm]">បានឃើញ និង បញ្ជាក់ថា៖</p>
-        <p className="mt-1 pl-[44mm]">ស្នាមមេដៃស្តាំខាងលើពិតជាស្នាមមេដៃ</p>
-        <div className="mt-1 pl-[16mm]">
-          ឈ្មោះ <W w="98mm" />
-        </div>
-        <p className="mt-1 pl-[44mm]">បានផ្តិតចំពោះមុខយើងប្រាកដមែន។</p>
-        <div className="mt-1 pl-[4mm]">
-          ថ្ងៃ <W v={lunar.day} w="34mm" /> ខែ <W v={lunar.month} w="20mm" />{" "}
-          ឆ្នាំ <W v={lunar.year} w="30mm" /> ព.ស. <W v={lunar.era} w="14mm" />
-        </div>
-        <div className="mt-1 pl-[16mm]">
-          {city}, ថ្ងៃទី <W v={date.day} w="16mm" /> ខែ{" "}
-          <W v={date.month} w="20mm" /> ឆ្នាំ <W v={date.year} w="16mm" />
-        </div>
-        <p className={cn("mt-1 pl-[36mm] font-moul font-normal", TYPE.officialSign)}>
-          ហត្ថលេខា និងត្រាមន្ត្រីដែលបញ្ជាក់
-        </p>
-        <div className="h-[18mm]" />
-        {data.officialName && (
-          <p className="pl-[36mm] font-semibold">{data.officialName}</p>
-        )}
       </div>
     </>
   );
 
   return (
     <>
-      <A4Page
-        mode="fixed"
-        className={PAGE}
-      >
+      <A4Page mode="fixed" className={PAGE}>
         <KingdomHeader title="លក្ខខណ្ឌនៃចំណែកទ្រព្យអវិភាគ" />
         <p className="mt-1 pl-[16mm]">
           យើងខ្ញុំទាំងអស់គ្នា មានរាយឈ្មោះដូចខាងក្រោម ៖
         </p>
         <div className="mt-1">
           {owners.map((owner, index) => (
-            <OwnerRows
-              key={index}
-              o={owner}
-              index={index}
-              compact={compact}
-            />
+            <OwnerRows key={index} o={owner} index={index} compact={compact} />
           ))}
         </div>
         {landParagraph}
         {!splitAcrossPages && shareAndCertification}
       </A4Page>
       {splitAcrossPages && (
-        <A4Page
-          mode="fixed"
-          className={PAGE}
-        >
+        <A4Page mode="fixed" className={PAGE}>
           {shareAndCertification}
         </A4Page>
       )}
@@ -246,7 +238,9 @@ function renderDocument(
 ) {
   switch (document.id) {
     case "shares":
-      return <SharesPage key={document.id} data={data} pages={document.pages} />;
+      return (
+        <SharesPage key={document.id} data={data} pages={document.pages} />
+      );
     case "rep":
       return <RepresentativePage key={document.id} data={data} />;
     case "type":

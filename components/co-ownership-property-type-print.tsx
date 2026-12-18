@@ -25,7 +25,7 @@ import {
   cityLabel,
   lunarParts,
 } from "@/components/co-ownership-print-parts";
-import { formatShare } from "@/lib/transfer-application-types";
+import { formatFraction, formatShare } from "@/lib/transfer-application-types";
 
 /** page 3 – លិខិតបញ្ជាក់ប្រភេទទ្រព្យ */
 function LegacyPropertyTypePage({
@@ -80,7 +80,12 @@ function LegacyPropertyTypePage({
           <L>។</L>
         </div>
       </div>
-      <p className={cn("mt-1 text-center font-moul font-normal underline underline-offset-[6px]", TYPE.body)}>
+      <p
+        className={cn(
+          "mt-1 text-center font-moul font-normal underline underline-offset-[6px]",
+          TYPE.body,
+        )}
+      >
         សូមបញ្ជាក់ថា៖
       </p>
       <div className="mt-1">
@@ -137,17 +142,29 @@ function LegacyPropertyTypePage({
           <W v={date.month} w="20mm" /> ឆ្នាំ <W v={date.year} w="16mm" />
         </p>
       </div>
-      <p className={cn("mt-2 pr-[24mm] text-right font-moul font-normal", TYPE.thumbLabel)}>
+      <p
+        className={cn(
+          "mt-2 pr-[24mm] text-right font-moul font-normal",
+          TYPE.thumbLabel,
+        )}
+      >
         ស្នាមមេដៃស្តាំ
       </p>
-      <div className={cn("mt-1 flex justify-end gap-[30mm] pr-[14mm] font-moul font-normal", TYPE.body)}>
+      <div
+        className={cn(
+          "mt-1 flex justify-end gap-[30mm] pr-[14mm] font-moul font-normal",
+          TYPE.body,
+        )}
+      >
         <span>ប្តី</span>
         <span>ប្រពន្ធ</span>
       </div>
       <div className="h-[22mm]" />
       <div className="flex">
         <div className="flex-1 leading-[1.5]">
-          <p className="pl-[26mm]">លេខ <W v={kh(data.certNo)} w="34mm" /></p>
+          <p className="pl-[26mm]">
+            លេខ <W v={kh(data.certNo)} w="34mm" />
+          </p>
           <p className="pl-[30mm]">បានឃើញ និង បញ្ជាក់ថា៖</p>
           <p className="pl-[10mm]">
             ឈ្មោះ <W v={declarer.name} w="46mm" /> ពិតជាបានធ្វើការបញ្ជាក់
@@ -237,7 +254,12 @@ export function PropertyTypePage({
         </div>
       </div>
 
-      <p className={cn("mt-1 text-center font-moul font-normal underline underline-offset-[6px]", TYPE.body)}>
+      <p
+        className={cn(
+          "mt-1 text-center font-moul font-normal underline underline-offset-[6px]",
+          TYPE.body,
+        )}
+      >
         សូមបញ្ជាក់ថា៖
       </p>
 
@@ -273,7 +295,19 @@ export function PropertyTypePage({
               <div key={index} className={cn(ROW, "min-w-0")}>
                 <L>ម្ចាស់ទី{kh(String(index + 1))}</L>
                 <D v={owner.name} grow={1.4} />
-                <D v={formatShare(owner.share)} grow={0.6} />
+                <D
+                  v={
+                    owner.fractionNumerator !== null &&
+                    owner.fractionNumerator !== undefined &&
+                    owner.fractionDenominator
+                      ? formatFraction(
+                          owner.fractionNumerator,
+                          owner.fractionDenominator,
+                        )
+                      : formatShare(owner.share)
+                  }
+                  grow={0.6}
+                />
               </div>
             ))}
           </div>
@@ -305,11 +339,9 @@ export function PropertyTypePage({
           <p className="pl-[10mm]">
             ឈ្មោះ <W v={declarer.name} w="46mm" /> ពិតជាបានធ្វើការបញ្ជាក់
           </p>
-          <div className="mt-1 pl-[16mm] grid grid-cols-3 gap-x-4 font-semibold">
+          <div className="mt-1 pl-[16mm] flex flex-wrap gap-x-6 font-semibold">
             {owners.map((owner, index) => (
-              <span key={`${owner.name}-${index}`} className="min-w-0">
-                {owner.name}
-              </span>
+              <span key={`${owner.name}-${index}`}>{owner.name}</span>
             ))}
           </div>
           <p className="pl-[4mm]">
