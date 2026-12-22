@@ -69,6 +69,11 @@ const data = {
       ],
     },
     {
+      title: "land parcel data collection",
+      url: "/land-parcel-data-collection-form",
+      icon: <FileTextIcon />,
+    },
+    {
       title: "Transfer of Perpetual Lease",
       url: "/perpetual-lease-transfer",
       icon: <FileTextIcon />,

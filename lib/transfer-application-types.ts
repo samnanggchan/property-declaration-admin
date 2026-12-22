@@ -623,7 +623,7 @@ export function emptyTransferApplication(): TransferApplication {
         east: "",
         west: "",
       },
-      registration_date: `${yyyy}-${mm}-${dd}`,
+      registration_date: todayStr,
     },
     purpose: "whole",
     coOwnerName: "",
