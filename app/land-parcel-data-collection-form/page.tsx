@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import { LandParcelDataCollectionForm } from "@/components/land-parcel-data-collection-form";
 
 export const metadata: Metadata = {
-  title:
-    " Land Parcel Data Collection Form | ទម្រង់បែបបទនៃការប្រមូលទិន្ន័យក្បាលដី ",
+  title: "Land Parcel Data Collection Form",
 };
 
 export default function LandParcelDataCollectionFormPage() {
   return (
-    <div className="p-4 print:p-0 print:m-0">
+    <main className="p-4 font-battambang">
       <LandParcelDataCollectionForm />
-    </div>
+    </main>
   );
 }
