@@ -13,6 +13,44 @@ export const DRAFT_KEY = "co_ownership_draft_v1";
 
 export const PROPERTY_KINDS = ["ដី-ផ្ទះ", "ដី", "ផ្ទះ"] as const;
 
+export const PROPERTY_TYPES = [
+  "ទ្រព្យរួមប្ដីប្រពន្ធ",
+  "ទ្រព្យខាងប្រពន្ធ",
+  "ទ្រព្យខាងប្ដី",
+  "ទ្រព្យលីវ",
+  "រដ្ឋ",
+  "នីតិបុគ្គលសាធារណៈផ្សេងពីរដ្ឋ",
+  "ទ្រព្យវត្ត",
+  "សហគមន៍ជនជាតិដើមភាគតិច",
+  "ក្រុមហ៊ុន",
+  "ទ្រព្យសមាគម",
+  "ព្រះរាជទ្រព្យ",
+  "កម្មសិទ្ធិអវិភាគ",
+  "សហកម្មសិទ្ធិ",
+] as const;
+
+export type PropertyType = (typeof PROPERTY_TYPES)[number];
+export type PersonSlot = "ប្ដី" | "ប្រពន្ធ" | "ម្ចាស់";
+
+export const PERSON_RULES = {
+  "ទ្រព្យរួមប្ដីប្រពន្ធ": { slots: ["ប្ដី", "ប្រពន្ធ"], owner: null },
+  "ទ្រព្យខាងប្ដី": { slots: ["ប្ដី", "ប្រពន្ធ"], owner: "ប្ដី" },
+  "ទ្រព្យខាងប្រពន្ធ": { slots: ["ប្ដី", "ប្រពន្ធ"], owner: "ប្រពន្ធ" },
+  "ទ្រព្យលីវ": { slots: ["ម្ចាស់"], owner: "ម្ចាស់" },
+  រដ្ឋ: { slots: [], owner: null },
+  "នីតិបុគ្គលសាធារណៈផ្សេងពីរដ្ឋ": { slots: [], owner: null },
+  "ទ្រព្យវត្ត": { slots: [], owner: null },
+  "សហគមន៍ជនជាតិដើមភាគតិច": { slots: [], owner: null },
+  ក្រុមហ៊ុន: { slots: [], owner: null },
+  "ទ្រព្យសមាគម": { slots: [], owner: null },
+  "ព្រះរាជទ្រព្យ": { slots: [], owner: null },
+  "កម្មសិទ្ធិអវិភាគ": { slots: [], owner: null },
+  "សហកម្មសិទ្ធិ": { slots: [], owner: null },
+} as const satisfies Record<
+  PropertyType,
+  { slots: readonly PersonSlot[]; owner: PersonSlot | null }
+>;
+
 export interface CoPerson {
   name: string;
   gender: "" | "ប្រុស" | "ស្រី";
@@ -47,6 +85,7 @@ export interface CoOwnership {
   undividedCoOwnership: boolean;
   owners: CoOwner[];
 
+  propertyType: PropertyType | "";
   propertyKind: string; // ដី-ផ្ទះ
   propertyCount: string; // ០១ កន្លែង
   village: string;
@@ -95,6 +134,7 @@ export const emptyOwner = (): CoOwner => ({
 export const emptyCoOwnership = (): CoOwnership => ({
   undividedCoOwnership: true,
   owners: Array.from({ length: OWNER_ROWS }, emptyOwner),
+  propertyType: "",
   propertyKind: "ដី-ផ្ទះ",
   propertyCount: "1",
   village: "",
@@ -184,6 +224,7 @@ export function normalizeCoOwnership(raw: unknown): CoOwnership {
     id: typeof r.id === "string" ? r.id : undefined,
     undividedCoOwnership: r.undividedCoOwnership !== false,
     owners,
+    propertyType: PROPERTY_TYPES.find((type) => type === r.propertyType) || "",
     propertyKind: str(r.propertyKind) || base.propertyKind,
     propertyCount: str(r.propertyCount) || base.propertyCount,
     village: str(r.village),
@@ -224,14 +265,59 @@ export function representativeOf(c: CoOwnership): CoOwner | null {
   return list.filter((owner) => owner.name.trim()).slice(-1)[0] || null;
 }
 
-/** owner for លិខិតបញ្ជាក់ប្រភេទទ្រព្យ: chosen index, else first with a spouse, else first */
+const PERSON_SLOT_GENDERS: Partial<Record<PersonSlot, CoPerson["gender"]>> = {
+  "ប្ដី": "ប្រុស",
+  "ប្រពន្ធ": "ស្រី",
+};
+
+function withSlotGender(slot: PersonSlot, person: CoPerson): CoPerson {
+  return { ...person, gender: PERSON_SLOT_GENDERS[slot] ?? person.gender };
+}
+
+export function emptyPersonForSlot(slot: PersonSlot): CoPerson {
+  return withSlotGender(slot, emptyPerson());
+}
+
+export function personForSlot(c: CoOwnership, slot: PersonSlot): CoPerson {
+  const rule = c.propertyType ? PERSON_RULES[c.propertyType] : undefined;
+  if (!rule?.slots.some((currentSlot) => currentSlot === slot)) {
+    return emptyPersonForSlot(slot);
+  }
+
+  const primarySlot = rule.owner ?? rule.slots[0];
+  const owner = c.owners[0];
+  if (!primarySlot || !owner) return emptyPersonForSlot(slot);
+
+  const person =
+    slot === primarySlot ? owner : owner.spouse ?? emptyPersonForSlot(slot);
+  return withSlotGender(slot, person);
+}
+
+/** Owner record for លិខិតបញ្ជាក់ប្រភេទទ្រព្យ, respecting the selected person rule. */
 export function propertyTypeOwnerOf(c: CoOwnership): CoOwner | null {
   const list = c.owners;
   if (!list.length) return null;
+
+  const rule = c.propertyType ? PERSON_RULES[c.propertyType] : undefined;
+  if (rule?.slots.length) {
+    const owner = list[0];
+    const primarySlot = rule.owner ?? rule.slots[0];
+    if (!owner || !primarySlot) return null;
+
+    const spouseSlot = rule.slots.find((slot) => slot !== primarySlot);
+    return {
+      ...owner,
+      ...withSlotGender(primarySlot, owner),
+      spouse: spouseSlot
+        ? withSlotGender(spouseSlot, owner.spouse ?? emptyPerson())
+        : null,
+    };
+  }
+
   const i = c.propertyTypeOwnerIndex;
   if (i >= 0 && i < list.length && list[i].name.trim()) return list[i];
   const named = list.filter((owner) => owner.name.trim());
-  return named.find((o) => o.spouse?.name) || named[0] || null;
+  return named.find((owner) => owner.spouse?.name) || named[0] || null;
 }
 
 /** "22.02.1980" → "1980"; "1980" → "1980" */

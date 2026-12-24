@@ -6,8 +6,10 @@ import { TYPE } from "@/components/print-typography";
 import { cn } from "@/lib/utils";
 import {
   CoOwnership,
+  PERSON_RULES,
   emptyPerson,
   OWNER_SLOTS,
+  personForSlot,
   representativeOf,
   propertyTypeOwnerOf,
 } from "@/lib/co-ownership-types";
@@ -36,7 +38,17 @@ function LegacyPropertyTypePage({
   propertyType: string;
 }) {
   const owner = propertyTypeOwnerOf(data);
-  const declarer = owner?.spouse || emptyPerson();
+  const personRule = data.propertyType ? PERSON_RULES[data.propertyType] : undefined;
+  const personSlots = personRule?.slots ?? [];
+  const primarySlot = personRule?.owner ?? personSlots[0];
+  const spouseSlot = primarySlot
+    ? personSlots.find((slot) => slot !== primarySlot)
+    : undefined;
+  const declarer = spouseSlot
+    ? personForSlot(data, spouseSlot)
+    : primarySlot
+      ? personForSlot(data, primarySlot)
+      : owner?.spouse || emptyPerson();
   const date = parseDatePartsKh(data.date);
   const lunar = lunarParts(data.date);
   const deedDate = parseDatePartsKh(data.titleDeedDate);
@@ -44,9 +56,6 @@ function LegacyPropertyTypePage({
     ? `${deedDate.day} ${deedDate.month} ${deedDate.year}`
     : "";
   const propertyCount = kh((data.propertyCount || "").padStart(2, "0"));
-  const ownerIsWife = owner?.gender === "ស្រី";
-  const husbandName = ownerIsWife ? declarer.name : owner?.name;
-  const wifeName = ownerIsWife ? owner?.name : declarer.name;
 
   return (
     <A4Page mode="fixed" className={PAGE}>
@@ -142,24 +151,39 @@ function LegacyPropertyTypePage({
           <W v={date.month} w="20mm" /> ឆ្នាំ <W v={date.year} w="16mm" />
         </p>
       </div>
-      <p
-        className={cn(
-          "mt-2 pr-[24mm] text-right font-moul font-normal",
-          TYPE.thumbLabel,
-        )}
-      >
-        ស្នាមមេដៃស្តាំ
-      </p>
-      <div
-        className={cn(
-          "mt-1 flex justify-end gap-[30mm] pr-[14mm] font-moul font-normal",
-          TYPE.body,
-        )}
-      >
-        <span>ប្តី</span>
-        <span>ប្រពន្ធ</span>
-      </div>
-      <div className="h-[22mm]" />
+      {personSlots.length ? (
+        <>
+          <p
+            className={cn(
+              "mt-2 pr-[24mm] text-right font-moul font-normal",
+              TYPE.thumbLabel,
+            )}
+          >
+            ស្នាមមេដៃស្តាំ
+          </p>
+          <div
+            className={cn(
+              "mt-1 ml-auto flex w-[60mm] items-start justify-center gap-2 font-moul font-normal",
+              TYPE.body,
+            )}
+          >
+            {personSlots.map((slot) => (
+              <div
+                key={slot}
+                className="flex w-[26mm] min-w-0 flex-col items-center text-center"
+              >
+                {personSlots.length === 2 && <span>{slot}</span>}
+                <div className="h-[22mm] w-full" />
+                <span className="w-full break-words font-semibold">
+                  {personForSlot(data, slot).name}
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="h-[22mm]" />
+      )}
       <div className="flex">
         <div className="flex-1 leading-[1.5]">
           <p className="pl-[26mm]">
@@ -175,10 +199,6 @@ function LegacyPropertyTypePage({
           <p>
             លើប័ណ្ណដីលេខ <W v={kh(data.titleDeedNo)} w="60mm" /> ប្រាកដមែន។
           </p>
-        </div>
-        <div className="flex w-[60mm] justify-between pt-[14mm] font-semibold">
-          <W v={husbandName} w="26mm" />
-          <W v={wifeName} w="26mm" />
         </div>
       </div>
       <p className="mt-1">
@@ -207,7 +227,10 @@ export function PropertyTypePage({
   data: CoOwnership;
   propertyType: string;
 }) {
-  if (!data.undividedCoOwnership) {
+  const personSlots = data.propertyType
+    ? PERSON_RULES[data.propertyType].slots
+    : [];
+  if (!data.undividedCoOwnership || personSlots.length > 0) {
     return <LegacyPropertyTypePage data={data} propertyType={propertyType} />;
   }
   const owners = data.owners.slice(0, OWNER_SLOTS);

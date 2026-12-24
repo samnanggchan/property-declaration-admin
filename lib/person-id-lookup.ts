@@ -1,4 +1,8 @@
-import { declarationsApi, transferApplicationsApi } from "./api";
+import {
+  declarationsApi,
+  landParcelDataCollectionsApi,
+  transferApplicationsApi,
+} from "./api";
 import {
   LegalEntityData,
   PersonData,
@@ -200,6 +204,33 @@ export function listSidePeopleCandidates(
   return out;
 }
 
+function collectPeopleFromLandParcelCollection(record: {
+  data: Record<string, unknown>;
+}): PersonData[] {
+  const candidates = record.data.owners;
+  if (!Array.isArray(candidates)) return [];
+  const people: PersonData[] = [];
+  for (const candidate of candidates) {
+    if (!candidate || typeof candidate !== "object") continue;
+    const raw = candidate as Partial<PersonData>;
+    const fullName = (raw.full_name || "").trim();
+    const idNumber = (raw.id_card_number || "").trim();
+    if (!fullName && !idNumber) continue;
+    people.push({
+      ...emptyPersonData(),
+      ...raw,
+      full_name: fullName,
+      id_card_number: idNumber,
+      dob: raw.dob || "",
+      nationality: raw.nationality || "",
+      pob: raw.pob || "",
+      father_name: raw.father_name || "",
+      mother_name: raw.mother_name || "",
+      current_address: raw.current_address || "",
+    });
+  }
+  return people;
+}
 function pickBestMatch(
   people: PersonData[],
   idQuery: string,
@@ -220,7 +251,7 @@ function pickBestMatch(
  * Finds a person by ID card number across:
  * 1. Current TransferApplication form
  * 2. LocalStorage drafts
- * 3. Saved Transfer Applications & Land Declarations via backend API
+ * 3. Saved Transfer Applications, Land Declarations, and Parcel Collections via backend API
  */
 export async function findPersonByIdCard(
   idQuery: string,
@@ -260,10 +291,16 @@ export async function findPersonByIdCard(
   // 3. Query backend API records (Transfer Applications + Declarations)
   const searchTerm = q.coreDigits || q.full;
   try {
-    const [transfersRes, declarationsRes] = await Promise.allSettled([
-      transferApplicationsApi.list({ page: 1, limit: 50, search: searchTerm }),
-      declarationsApi.list({ page: 1, limit: 50, search: searchTerm }),
-    ]);
+    const [transfersRes, declarationsRes, collectionsRes] =
+      await Promise.allSettled([
+        transferApplicationsApi.list({
+          page: 1,
+          limit: 50,
+          search: searchTerm,
+        }),
+        declarationsApi.list({ page: 1, limit: 50, search: searchTerm }),
+        landParcelDataCollectionsApi.findPersonById(q.coreDigits),
+      ]);
 
     if (
       transfersRes.status === "fulfilled" &&
@@ -291,6 +328,15 @@ export async function findPersonByIdCard(
       }
     }
 
+    if (collectionsRes.status === "fulfilled" && collectionsRes.value) {
+      const match = pickBestMatch(
+        collectPeopleFromLandParcelCollection({
+          data: { owners: [collectionsRes.value] },
+        }),
+        idQuery,
+      );
+      if (match) return match;
+    }
     // Fallback broader list check if search filter didn't index JSON nested IDs
     const [recentTransfers, recentDecls] = await Promise.allSettled([
       transferApplicationsApi.list({ page: 1, limit: 50 }),

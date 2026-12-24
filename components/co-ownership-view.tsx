@@ -6,11 +6,21 @@ import { ArrowLeft, Printer, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import {
   CoOwnership,
+  CoOwner,
+  CoPerson,
   DRAFT_KEY,
+  OWNER_ROWS,
+  PERSON_RULES,
   PROPERTY_KINDS,
+  PROPERTY_TYPES,
+  PersonSlot,
+  PropertyType,
   emptyCoOwnership,
+  emptyOwner,
+  emptyPersonForSlot,
   filledOwners,
   normalizeCoOwnership,
+  personForSlot,
 } from "@/lib/co-ownership-types";
 import {
   formatShare,
@@ -29,6 +39,9 @@ import { printCleanDocument } from "@/lib/print-service";
 import type { CoOwnershipDocumentId } from "@/lib/co-ownership-documents";
 import { getDocuments } from "@/lib/co-ownership-documents";
 import { getUserScopedStorageKey } from "@/lib/user-scoped-storage";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const TRANSFER_DRAFT_STORAGE_KEY = "transfer_application_draft_v1";
 
@@ -75,11 +88,174 @@ function Field({
   );
 }
 
+function ownerRowsFromSlots(
+  propertyType: PropertyType,
+  people: Partial<Record<PersonSlot, CoPerson>>,
+  baseOwner: CoOwner = emptyOwner(),
+): CoOwner[] {
+  const rule = PERSON_RULES[propertyType];
+  const primarySlot = rule.owner ?? rule.slots[0];
+  if (!primarySlot) return [];
+
+  const spouseSlot = rule.slots.find((slot) => slot !== primarySlot);
+  const primary = people[primarySlot] ?? emptyPersonForSlot(primarySlot);
+  const spouse = spouseSlot
+    ? people[spouseSlot] ?? emptyPersonForSlot(spouseSlot)
+    : null;
+  return [{ ...baseOwner, ...primary, spouse }];
+}
+
+function personHasData(person: CoPerson): boolean {
+  const emptyNationality = emptyCoOwnership().owners[0]?.nationality ?? "";
+  return Boolean(
+    person.name.trim() ||
+      person.birthYear.trim() ||
+      person.houseNo.trim() ||
+      person.streetNo.trim() ||
+      person.village.trim() ||
+      person.sangkat.trim() ||
+      person.khan.trim() ||
+      person.city.trim() ||
+      (person.nationality.trim() && person.nationality !== emptyNationality),
+  );
+}
+
+function PersonTextField({
+  label,
+  value,
+  onChange,
+  invalid = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  invalid?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label className="text-xs text-slate-600">{label}</Label>
+      <Input
+        value={value}
+        aria-invalid={invalid}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-10 rounded-full border-slate-200 bg-white"
+      />
+    </div>
+  );
+}
+
+function PersonCard({
+  slot,
+  person,
+  error,
+  onChange,
+}: {
+  slot: PersonSlot;
+  person: CoPerson;
+  error: string;
+  onChange: (person: CoPerson) => void;
+}) {
+  const patch = <K extends keyof CoPerson>(key: K, value: CoPerson[K]) =>
+    onChange({ ...person, [key]: value });
+  const lockedGender = slot !== "ម្ចាស់";
+
+  return (
+    <Card className="rounded-2xl border border-slate-200 bg-white shadow-sm ring-0">
+      <CardHeader className="border-b border-slate-100 px-4 py-3">
+        <CardTitle className="text-base font-semibold text-slate-900">
+          {slot}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="grid grid-cols-1 gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="sm:col-span-2">
+          <PersonTextField
+            label="ឈ្មោះ"
+            value={person.name}
+            invalid={Boolean(error)}
+            onChange={(value) => patch("name", value)}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label className="text-xs text-slate-600">ភេទ</Label>
+          {lockedGender ? (
+            <Input
+              value={person.gender}
+              readOnly
+              className="h-10 rounded-full border-slate-200 bg-slate-50"
+            />
+          ) : (
+            <select
+              className="h-10 rounded-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-500"
+              value={person.gender}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value === "" || value === "ប្រុស" || value === "ស្រី") {
+                  patch("gender", value);
+                }
+              }}
+            >
+              <option value="">ជ្រើសរើសភេទ</option>
+              <option value="ប្រុស">ប្រុស</option>
+              <option value="ស្រី">ស្រី</option>
+            </select>
+          )}
+        </div>
+        <PersonTextField
+          label="ថ្ងៃខែឆ្នាំកំណើត"
+          value={person.birthYear}
+          onChange={(value) => patch("birthYear", value)}
+        />
+        <PersonTextField
+          label="សញ្ជាតិ"
+          value={person.nationality}
+          onChange={(value) => patch("nationality", value)}
+        />
+        <PersonTextField
+          label="លេខផ្ទះ"
+          value={person.houseNo}
+          onChange={(value) => patch("houseNo", value)}
+        />
+        <PersonTextField
+          label="លេខផ្លូវ"
+          value={person.streetNo}
+          onChange={(value) => patch("streetNo", value)}
+        />
+        <PersonTextField
+          label="ភូមិ"
+          value={person.village}
+          onChange={(value) => patch("village", value)}
+        />
+        <PersonTextField
+          label="ឃុំ/សង្កាត់"
+          value={person.sangkat}
+          onChange={(value) => patch("sangkat", value)}
+        />
+        <PersonTextField
+          label="ស្រុក/ខណ្ឌ"
+          value={person.khan}
+          onChange={(value) => patch("khan", value)}
+        />
+        <PersonTextField
+          label="ខេត្ត/រាជធានី"
+          value={person.city}
+          onChange={(value) => patch("city", value)}
+        />
+        {error && (
+          <p role="alert" className="text-xs font-medium text-red-600 sm:col-span-2 lg:col-span-3">
+            {error}
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export function CoOwnershipView() {
   /** values the Transfer Application does not have – saved in this browser */
   const [extras, setExtras] = useState<CoOwnership>(() => emptyCoOwnership());
   const [transfer, setTransfer] = useState<TransferApplication | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [showPersonErrors, setShowPersonErrors] = useState(false);
 
   const syncTransfer = useCallback(() => {
     const draft = readTransferDraft();
@@ -122,10 +298,18 @@ export function CoOwnershipView() {
     };
   }, [syncTransfer]);
 
-  const data = useMemo(
-    () => (transfer ? coOwnershipFromTransfer(transfer, extras) : extras),
-    [transfer, extras],
-  );
+  const data = useMemo(() => {
+    const derived = transfer ? coOwnershipFromTransfer(transfer, extras) : extras;
+    const slots = extras.propertyType
+      ? PERSON_RULES[extras.propertyType].slots
+      : [];
+    return slots.length
+      ? { ...derived, propertyType: extras.propertyType, owners: extras.owners }
+      : { ...derived, propertyType: extras.propertyType };
+  }, [transfer, extras]);
+  const personSlots = data.propertyType
+    ? PERSON_RULES[data.propertyType].slots
+    : [];
   const { propertyType } = useMemo(() => {
     const selectedBuyer = transfer?.buyers.find(
       (buyer) =>
@@ -193,6 +377,87 @@ export function CoOwnershipView() {
       ),
     }));
 
+  const changePropertyType = (nextType: PropertyType | "") => {
+    const oldSlots = data.propertyType
+      ? PERSON_RULES[data.propertyType].slots
+      : [];
+    const nextSlots = nextType ? PERSON_RULES[nextType].slots : [];
+    const removedFilled = oldSlots.filter(
+      (slot) =>
+        !nextSlots.some((nextSlot) => nextSlot === slot) &&
+        personHasData(personForSlot(data, slot)),
+    );
+
+    if (removedFilled.length) {
+      const summary = removedFilled
+        .map(
+          (slot) =>
+            slot + " (" + (personForSlot(data, slot).name || "ព័ត៌មានដែលបានបញ្ចូល") + ")",
+        )
+        .join(" និង ");
+      if (
+        !window.confirm(
+          "ការប្តូរប្រភេទទ្រព្យនឹងលុបទិន្នន័យ " + summary + "។ តើអ្នកចង់បន្តទេ?",
+        )
+      ) {
+        return;
+      }
+    }
+
+    const people: Partial<Record<PersonSlot, CoPerson>> = {};
+    for (const slot of nextSlots) {
+      people[slot] = oldSlots.some((oldSlot) => oldSlot === slot)
+        ? personForSlot(data, slot)
+        : emptyPersonForSlot(slot);
+    }
+
+    const nextOwners = nextSlots.length
+      ? ownerRowsFromSlots(
+          nextType as PropertyType,
+          people,
+          oldSlots.length ? data.owners[0] ?? emptyOwner() : emptyOwner(),
+        )
+      : oldSlots.length
+        ? Array.from({ length: OWNER_ROWS }, emptyOwner)
+        : extras.owners;
+
+    setShowPersonErrors(false);
+    setExtras((current) => ({
+      ...current,
+      propertyType: nextType,
+      propertyTypeOwnerIndex: -1,
+      owners: nextOwners,
+    }));
+  };
+
+  const updatePersonSlot = (slot: PersonSlot, person: CoPerson) => {
+    const propertyType = data.propertyType;
+    if (
+      !propertyType ||
+      !personSlots.some((currentSlot) => currentSlot === slot)
+    ) {
+      return;
+    }
+    const people: Partial<Record<PersonSlot, CoPerson>> = {};
+    for (const currentSlot of personSlots) {
+      people[currentSlot] = personForSlot(data, currentSlot);
+    }
+    const slotGender = emptyPersonForSlot(slot).gender;
+    people[slot] = {
+      ...person,
+      gender: slotGender || person.gender,
+    };
+    setExtras((current) => ({
+      ...current,
+      propertyType,
+      owners: ownerRowsFromSlots(
+        propertyType,
+        people,
+        data.owners[0] ?? emptyOwner(),
+      ),
+    }));
+  };
+
   const owners = data.owners.slice(0, 10);
   const namedOwners = filledOwners(data);
   const rep =
@@ -204,6 +469,15 @@ export function CoOwnershipView() {
   const sharesValid = isSharesValid(owners);
 
   const handlePrint = () => {
+    const missingPeople = personSlots.filter(
+      (slot) => !personForSlot(data, slot).name.trim(),
+    );
+    if (missingPeople.length) {
+      setShowPersonErrors(true);
+      toast.error("សូមបំពេញឈ្មោះសម្រាប់បុគ្គលគ្រប់រូបដែលត្រូវការ។");
+      return;
+    }
+
     if (
       documents.some((document) => document.id === "shares") &&
       data.undividedCoOwnership &&
@@ -317,6 +591,65 @@ export function CoOwnershipView() {
           </p>
         )}
 
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-3 sm:p-4">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">
+              ខ. អត្តសញ្ញាណនៃម្ចាស់អចលនវត្ថុ
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              ជ្រើសរើសប្រភេទទ្រព្យ ដើម្បីបង្ហាញបុគ្គល និងតួនាទីដែលត្រូវបំពេញ។
+            </p>
+          </div>
+          <div className="max-w-xl">
+            <Label className="mb-1.5 text-xs text-slate-600">១. ប្រភេទទ្រព្យ</Label>
+            <select
+              className="h-10 w-full rounded-full border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              value={data.propertyType}
+              onChange={(event) =>
+                changePropertyType(event.target.value as PropertyType | "")
+              }
+            >
+              <option value="">ជ្រើសរើសប្រភេទទ្រព្យ</option>
+              {PROPERTY_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </div>
+          {personSlots.length > 0 && (
+            <div className="space-y-2.5">
+              <h3 className="text-sm font-semibold text-slate-800">
+                ២. រូបវន្តបុគ្គល
+              </h3>
+              <div
+                className={
+                  personSlots.length === 1
+                    ? "grid grid-cols-1 gap-3 mx-auto max-w-2xl"
+                    : "grid grid-cols-1 gap-3 md:grid-cols-2"
+                }
+              >
+                {personSlots.map((slot) => {
+                  const person = personForSlot(data, slot);
+                  const error =
+                    showPersonErrors && !person.name.trim()
+                      ? "សូមបំពេញឈ្មោះ" + slot + "។"
+                      : "";
+                  return (
+                    <PersonCard
+                      key={slot}
+                      slot={slot}
+                      person={person}
+                      error={error}
+                      onChange={(nextPerson) => updatePersonSlot(slot, nextPerson)}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <label className={LABEL}>
             អ្នកតំណាង (ទំព័រ ២)
@@ -374,7 +707,7 @@ export function CoOwnershipView() {
           />
         </div>
 
-        {owners.length > 0 && (
+        {!personSlots.length && owners.length > 0 && (
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {owners.map((o, i) => (
               <div

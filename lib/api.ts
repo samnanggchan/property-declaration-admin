@@ -80,6 +80,65 @@ export interface UserSummary {
   updatedAt: string;
 }
 
+export type LandParcelDataCollectionStatus = "DRAFT" | "SAVED";
+
+export interface LandParcelDataCollectionRecord {
+  id: string;
+  parcelNumber: string | null;
+  status: LandParcelDataCollectionStatus;
+  data: Record<string, unknown>;
+  createdById?: string | null;
+  reviewedById?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const landParcelDataCollectionsApi = {
+  list: (params?: PaginationParams) =>
+    request<PaginatedResponse<LandParcelDataCollectionRecord>>(
+      API_BASE + "/land-parcel-data-collections" + buildQuery(params),
+    ),
+  findPersonById: (normalizedId: string) =>
+    request<Record<string, unknown> | null>(
+      API_BASE + "/land-parcel-data-collections/person-by-id/" + encodeURIComponent(normalizedId),
+    ),
+  get: (id: string) =>
+    request<LandParcelDataCollectionRecord>(
+      API_BASE + "/land-parcel-data-collections/" + id,
+    ),
+  create: (input: {
+    parcelNumber?: string;
+    status?: LandParcelDataCollectionStatus;
+    data: Record<string, unknown>;
+  }) =>
+    request<LandParcelDataCollectionRecord>(
+      API_BASE + "/land-parcel-data-collections",
+      {
+        method: "POST",
+        body: JSON.stringify(input),
+      },
+    ),
+  update: (
+    id: string,
+    input: {
+      parcelNumber?: string;
+      status?: LandParcelDataCollectionStatus;
+      data?: Record<string, unknown>;
+    },
+  ) =>
+    request<LandParcelDataCollectionRecord>(
+      API_BASE + "/land-parcel-data-collections/" + id,
+      {
+        method: "PATCH",
+        body: JSON.stringify(input),
+      },
+    ),
+  remove: (id: string) =>
+    request<void>(API_BASE + "/land-parcel-data-collections/" + id, {
+      method: "DELETE",
+    }),
+};
 export const usersApi = {
   list: (params?: PaginationParams) =>
     request<PaginatedResponse<UserSummary>>(
@@ -134,7 +193,6 @@ export const inheritanceApi = {
     }),
 };
 
-
 export interface BulkUpdateReport {
   success: boolean;
   dryRun: boolean;
@@ -188,7 +246,9 @@ export const parcelsApi = {
 
     const data = await res.json().catch(() => null);
     if (!res.ok) {
-      throw new Error(data?.message || `Update failed with status ${res.status}`);
+      throw new Error(
+        data?.message || `Update failed with status ${res.status}`,
+      );
     }
     return data as BulkUpdateReport;
   },
@@ -196,7 +256,12 @@ export const parcelsApi = {
   getTemplateInfo: () =>
     request<{
       title: string;
-      expectedColumns: { name: string; type: string; description: string; example: string }[];
+      expectedColumns: {
+        name: string;
+        type: string;
+        description: string;
+        example: string;
+      }[];
       supportedFormats: string[];
       features: Record<string, string>;
     }>(`${API_BASE}/parcels/template-info`),
