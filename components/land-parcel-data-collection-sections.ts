@@ -1,3 +1,5 @@
+import { PROPERTY_TYPES } from "@/lib/co-ownership-types";
+
 export type Item =
   | { kind: "text"; label: string; name: string; type?: "date" }
   | { kind: "check"; label: string; name: string; options: string[]; multi?: boolean }
@@ -38,7 +40,7 @@ export const sections: { id: string; title: string; items: Item[] }[] = [
     id: "owner",
     title: "ខ. អត្តសញ្ញាណនៃម្ចាស់អចលនវត្ថុ",
     items: [
-      c("១. ប្រភេទទ្រព្យ", "assetType", "ទ្រព្យរួមប្ដីប្រពន្ធ|ទ្រព្យខាងប្រពន្ធ|ទ្រព្យខាងប្ដី|ទ្រព្យលីវ|រដ្ឋ|នីតិបុគ្គលសាធារណៈផ្សេងពីរដ្ឋ|ទ្រព្យវត្ត|សហគមន៍ជនជាតិដើមភាគតិច|ក្រុមហ៊ុន|ទ្រព្យសមាគម|ព្រះរាជទ្រព្យ|កម្មសិទ្ធិអវិភាគ|សហកម្មសិទ្ធិ"),
+      c("១. ប្រភេទទ្រព្យ", "assetType", PROPERTY_TYPES.join("|")),
       t("ផ្សេងៗ", "assetOther"),
       h("២. រូបវន្តបុគ្គល"), { kind: "owners" },
       c("៣. នីតិបុគ្គល", "entityType", "នីតិបុគ្គលសាធារណៈ|នីតិបុគ្គលឯកជន"),

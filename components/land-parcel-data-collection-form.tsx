@@ -22,6 +22,8 @@ import {
   LandParcelDataCollectionRecord,
 } from "@/lib/api";
 import { PersonData } from "@/lib/transfer-application-types";
+import { PERSON_RULES, PROPERTY_TYPES } from "@/lib/co-ownership-types";
+import type { PersonSlot, PropertyType } from "@/lib/co-ownership-types";
 
 type StepGroup = "parcel" | "ownership" | "rights" | "officers";
 type FieldValue = string | string[];
@@ -134,7 +136,87 @@ function getSectionItems(
   );
 }
 
-function getRoleLabel(role: PersonRole) {
+function getSelectedPropertyType(values: FieldValues): PropertyType | "" {
+  const selected = values.assetType;
+  return typeof selected === "string"
+    ? PROPERTY_TYPES.find((type) => type === selected) || ""
+    : "";
+}
+
+function getPrimarySlot(propertyType: PropertyType | ""): PersonSlot | undefined {
+  if (!propertyType) return undefined;
+  const rule = PERSON_RULES[propertyType];
+  return rule.owner ?? rule.slots[0];
+}
+
+function getSpouseSlot(propertyType: PropertyType | ""): PersonSlot | undefined {
+  if (!propertyType) return undefined;
+  const primarySlot = getPrimarySlot(propertyType);
+  return primarySlot
+    ? PERSON_RULES[propertyType].slots.find((slot) => slot !== primarySlot)
+    : undefined;
+}
+
+function getPersonRoleSlot(
+  propertyType: PropertyType | "",
+  role: PersonRole,
+): PersonSlot | undefined {
+  if (role === "OWNER") return getPrimarySlot(propertyType);
+  if (role === "SPOUSE") return getSpouseSlot(propertyType);
+  return undefined;
+}
+
+function getSlotGender(slot: PersonSlot | undefined): string | undefined {
+  if (slot === "ប្ដី") return "MALE";
+  if (slot === "ប្រពន្ធ") return "FEMALE";
+  return undefined;
+}
+
+function withSlotGender(
+  person: CollectionPerson,
+  slot: PersonSlot | undefined,
+): CollectionPerson {
+  const gender = getSlotGender(slot);
+  return gender ? { ...person, gender } : person;
+}
+
+function personForPropertySlot(
+  owners: CollectionPerson[],
+  propertyType: PropertyType,
+  slot: PersonSlot,
+): CollectionPerson | undefined {
+  const primarySlot = getPrimarySlot(propertyType);
+  const role: PersonRole = slot === primarySlot ? "OWNER" : "SPOUSE";
+  const person = owners.find((owner) => owner.role === role);
+  return person ? withSlotGender(person, slot) : undefined;
+}
+
+function personIsFilled(person: CollectionPerson): boolean {
+  return [
+    person.full_name,
+    person.id_card_number,
+    person.dob,
+    person.nationality,
+    person.pob,
+    person.father_name,
+    person.mother_name,
+    person.current_address,
+    person.spouse_name,
+    person.latinName,
+    person.share,
+  ].some((value) => (value?.trim().length ?? 0) > 0);
+}
+
+function personIsComplete(person?: CollectionPerson): boolean {
+  return Boolean(person?.full_name.trim() && person.id_card_number.trim());
+}
+
+function getRoleLabel(
+  role: PersonRole,
+  propertyType: PropertyType | "" = "",
+) {
+  const slot = getPersonRoleSlot(propertyType, role);
+  if (slot) return slot;
   if (role === "OWNER") return "ម្ចាស់ដើម";
   if (role === "SPOUSE") return "ប្តី/ប្រពន្ធ";
   return "ម្ចាស់រួម";
@@ -207,6 +289,33 @@ function SectionFields({
             : selected
               ? [selected]
               : [];
+          if (item.name === "assetType" && !item.multi) {
+            const selectedValue = typeof selected === "string" ? selected : "";
+            return (
+              <div
+                key={group + "-" + item.name}
+                className="space-y-1.5 md:col-span-2"
+              >
+                <Label htmlFor={group + "-" + item.name}>{item.label}</Label>
+                <select
+                  id={group + "-" + item.name}
+                  required
+                  value={selectedValue}
+                  onChange={(event) =>
+                    onChange(group, item.name, event.target.value)
+                  }
+                  className="h-10 w-full rounded-full border border-border bg-background px-3 text-sm outline-none focus:border-primary"
+                >
+                  <option value="">ជ្រើសរើសប្រភេទទ្រព្យ</option>
+                  {item.options.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            );
+          }
           return (
             <fieldset
               key={group + "-" + item.name}
@@ -302,6 +411,7 @@ export function LandParcelDataCollectionForm() {
   );
   const [editingPersonId, setEditingPersonId] = useState<string | null>(null);
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
+  const [showPersonErrors, setShowPersonErrors] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -318,7 +428,147 @@ export function LandParcelDataCollectionForm() {
     };
   }, []);
 
+  const propertyType = getSelectedPropertyType(data.ownership);
+  const propertyRule = propertyType ? PERSON_RULES[propertyType] : undefined;
+  const personSlots = propertyRule?.slots ?? [];
+  const primarySlot = getPrimarySlot(propertyType);
+  const spouseSlot = getSpouseSlot(propertyType);
+  const flowStepTitles = stepTitles.map((title, index) =>
+    index !== 2
+      ? title
+      : spouseSlot
+        ? title
+        : personSlots.length
+          ? "ព័ត៌មានម្ចាស់"
+          : "ម្ចាស់រួម",
+  );
+  const personDraftGender = getSlotGender(
+    getPersonRoleSlot(propertyType, personDraft.role),
+  );
+
+  function changePropertyType(value: string) {
+    const nextType = PROPERTY_TYPES.find((type) => type === value) || "";
+    if (nextType === propertyType) return;
+
+    const oldSlots = propertyType ? PERSON_RULES[propertyType].slots : [];
+    const nextSlots = nextType ? PERSON_RULES[nextType].slots : [];
+    const removedPeople: CollectionPerson[] = [];
+
+    if (oldSlots.length && nextSlots.length && propertyType) {
+      for (const slot of oldSlots) {
+        if (nextSlots.some((nextSlot) => nextSlot === slot)) continue;
+        const person = personForPropertySlot(data.owners, propertyType, slot);
+        if (person && personIsFilled(person)) removedPeople.push(person);
+      }
+    } else if (!oldSlots.length && nextSlots.length) {
+      removedPeople.push(
+        ...data.owners.filter(
+          (person) =>
+            (person.role === "OWNER" || person.role === "SPOUSE") &&
+            personIsFilled(person),
+        ),
+      );
+    } else if (oldSlots.length && !nextSlots.length && propertyType) {
+      const oldSpouseSlot = getSpouseSlot(propertyType);
+      const spouse = oldSpouseSlot
+        ? personForPropertySlot(data.owners, propertyType, oldSpouseSlot)
+        : undefined;
+      if (spouse && personIsFilled(spouse)) removedPeople.push(spouse);
+    } else if (!oldSlots.length && !nextSlots.length && nextType) {
+      removedPeople.push(
+        ...data.owners.filter(
+          (person) => person.role === "SPOUSE" && personIsFilled(person),
+        ),
+      );
+    }
+
+    if (nextSlots.length) {
+      const removedIds = new Set(removedPeople.map((person) => person.id));
+      for (const person of data.owners) {
+        if (
+          person.role === "CO_OWNER" &&
+          personIsFilled(person) &&
+          !removedIds.has(person.id)
+        ) {
+          removedPeople.push(person);
+        }
+      }
+    }
+
+    if (removedPeople.length) {
+      const names = removedPeople
+        .map(
+          (person) =>
+            person.full_name.trim() ||
+            person.id_card_number.trim() ||
+            getRoleLabel(person.role, propertyType),
+        )
+        .join(" និង ");
+      if (
+        !window.confirm(
+          "ការប្តូរប្រភេទទ្រព្យនឹងលុបព័ត៌មាន " +
+            names +
+            "។ តើអ្នកចង់បន្តទេ?",
+        )
+      ) {
+        return;
+      }
+    }
+
+    let nextOwners = data.owners;
+    if (nextSlots.length && nextType) {
+      const nextPrimarySlot = getPrimarySlot(nextType);
+      if (!nextPrimarySlot) return;
+      const preservedPrimary =
+        propertyType && oldSlots.some((slot) => slot === nextPrimarySlot)
+          ? personForPropertySlot(data.owners, propertyType, nextPrimarySlot)
+          : undefined;
+      const primary = withSlotGender(
+        {
+          ...(preservedPrimary ?? emptyPerson("OWNER")),
+          role: "OWNER",
+        },
+        nextPrimarySlot,
+      );
+      const nextSpouseSlot = getSpouseSlot(nextType);
+      const preservedSpouse =
+        propertyType &&
+        nextSpouseSlot &&
+        oldSlots.some((slot) => slot === nextSpouseSlot)
+          ? personForPropertySlot(data.owners, propertyType, nextSpouseSlot)
+          : undefined;
+      const spouse = nextSpouseSlot
+        ? withSlotGender(
+            {
+              ...(preservedSpouse ?? emptyPerson("SPOUSE")),
+              role: "SPOUSE",
+            },
+            nextSpouseSlot,
+          )
+        : undefined;
+      nextOwners = [primary, ...(spouse ? [spouse] : [])];
+    } else if (oldSlots.length) {
+      const owner = data.owners.find((person) => person.role === "OWNER");
+      const coOwners = data.owners.filter((person) => person.role === "CO_OWNER");
+      nextOwners = owner ? [owner, ...coOwners] : coOwners;
+    } else if (nextType) {
+      nextOwners = data.owners.filter((person) => person.role !== "SPOUSE");
+    }
+
+    setShowPersonErrors(false);
+    setMessage("");
+    setData((current) => ({
+      ...current,
+      ownership: { ...current.ownership, assetType: nextType },
+      owners: nextOwners,
+    }));
+  }
+
   function changeField(group: StepGroup, name: string, value: FieldValue) {
+    if (group === "ownership" && name === "assetType" && typeof value === "string") {
+      changePropertyType(value);
+      return;
+    }
     setData((current) => ({
       ...current,
       [group]: { ...current[group], [name]: value },
@@ -331,7 +581,8 @@ export function LandParcelDataCollectionForm() {
     existing?: CollectionPerson,
   ) {
     setEditingPersonId(existing?.id ?? null);
-    setPersonDraft(existing ? { ...existing } : emptyPerson(role, idNumber));
+    const draft = existing ? { ...existing } : emptyPerson(role, idNumber);
+    setPersonDraft(withSlotGender(draft, getPersonRoleSlot(propertyType, role)));
     setPersonDialogOpen(true);
   }
 
@@ -345,16 +596,25 @@ export function LandParcelDataCollectionForm() {
     setMessage("");
     try {
       const found = await findPersonByIdCard(query);
-      const draft = emptyPerson("OWNER", query);
+      const ownerSlot = getPersonRoleSlot(propertyType, "OWNER");
+      const draft = withSlotGender(
+        emptyPerson("OWNER", query),
+        ownerSlot,
+      );
       if (found) {
-        setPersonDraft({
-          ...draft,
-          ...found,
-          role: "OWNER",
-          idType: "national-id",
-          latinName: "",
-          share: "",
-        });
+        setPersonDraft(
+          withSlotGender(
+            {
+              ...draft,
+              ...found,
+              role: "OWNER",
+              idType: "national-id",
+              latinName: "",
+              share: "",
+            },
+            ownerSlot,
+          ),
+        );
         setMessage("រកឃើញទិន្នន័យ។ សូមពិនិត្យ និងបំពេញព័ត៌មានដែលខ្វះ។");
       } else {
         setPersonDraft(draft);
@@ -386,12 +646,15 @@ export function LandParcelDataCollectionForm() {
       setMessage("លេខអត្តសញ្ញាណប័ណ្ណនេះបានបញ្ចូលរួចហើយ។");
       return;
     }
-    const savedPerson = {
-      ...personDraft,
-      id: editingPersonId ?? personDraft.id,
-      full_name: name,
-      id_card_number: idNumber,
-    };
+    const savedPerson = withSlotGender(
+      {
+        ...personDraft,
+        id: editingPersonId ?? personDraft.id,
+        full_name: name,
+        id_card_number: idNumber,
+      },
+      getPersonRoleSlot(propertyType, personDraft.role),
+    );
     setData((current) => {
       const withoutRole = current.owners.filter((person) => {
         if (person.id === editingPersonId) return false;
@@ -424,6 +687,20 @@ export function LandParcelDataCollectionForm() {
   }
 
   async function saveRecord(status: "DRAFT" | "SAVED") {
+    const missingSlot = propertyType
+      ? personSlots.find(
+          (slot) =>
+            !personIsComplete(
+              personForPropertySlot(data.owners, propertyType, slot),
+            ),
+        )
+      : undefined;
+    if (status === "SAVED" && missingSlot) {
+      setShowPersonErrors(true);
+      setActiveStep(missingSlot === primarySlot ? 1 : 2);
+      setMessage("សូមបំពេញព័ត៌មាន និងលេខឯកសារសម្គាល់សម្រាប់បុគ្គលដែលត្រូវការ។");
+      return;
+    }
     if (status === "SAVED" && !reviewConfirmed) {
       setMessage("សូមបញ្ជាក់ថាបានពិនិត្យព័ត៌មានទាំងអស់រួចរាល់។");
       return;
@@ -469,7 +746,8 @@ export function LandParcelDataCollectionForm() {
   }
 
   const primaryOwner = data.owners.find((person) => person.role === "OWNER");
-  const otherOwners = data.owners.filter((person) => person.role !== "OWNER");
+  const spousePerson = data.owners.find((person) => person.role === "SPOUSE");
+  const coOwners = data.owners.filter((person) => person.role === "CO_OWNER");
   const statusLabel = (status: string) =>
     status === "SAVED" ? "បានរក្សាទុក" : "សេចក្តីព្រាង";
 
@@ -493,7 +771,7 @@ export function LandParcelDataCollectionForm() {
         className="grid gap-2 sm:grid-cols-2 lg:grid-cols-6"
         aria-label="ជំហានការងារ"
       >
-        {stepTitles.map((title, index) => (
+        {flowStepTitles.map((title, index) => (
           <button
             key={title}
             type="button"
@@ -551,13 +829,17 @@ export function LandParcelDataCollectionForm() {
 
       <Card className="rounded-3xl">
         <CardHeader>
-          <CardTitle>{stepTitles[activeStep]}</CardTitle>
+          <CardTitle>{flowStepTitles[activeStep]}</CardTitle>
           <CardDescription>
             {activeStep === 0 && "បញ្ចូលលេខកូដវាស់វែង ទីតាំង និងលក្ខណៈក្បាលដី។"}
             {activeStep === 1 &&
               "ស្វែងរកម្ចាស់ដែលមានក្នុងប្រព័ន្ធ ឬបញ្ចូលម្ចាស់ថ្មីដោយលេខអត្តសញ្ញាណប័ណ្ណ។"}
             {activeStep === 2 &&
-              "ភ្ជាប់ព័ត៌មានប្តី/ប្រពន្ធ និងម្ចាស់រួមទៅនឹងក្បាលដីនេះ។"}
+              (spouseSlot
+                ? "ភ្ជាប់ព័ត៌មានប្តី/ប្រពន្ធ និងម្ចាស់រួមទៅនឹងក្បាលដីនេះ។"
+                : personSlots.length
+                  ? "ពិនិត្យព័ត៌មានម្ចាស់តាមប្រភេទទ្រព្យដែលបានជ្រើសរើស។"
+                  : "បញ្ចូលម្ចាស់រួមបន្ថែម ប្រសិនបើមាន។")}
             {activeStep === 3 &&
               "កត់ត្រាប្រភពសិទ្ធិ ស្ថានភាព និងព័ត៌មានប័ណ្ណកម្មសិទ្ធិ។"}
             {activeStep === 4 && "កត់ត្រាក្បាលដី និងឈ្មោះអ្នកជិតខាងតាមទិស។"}
@@ -577,6 +859,14 @@ export function LandParcelDataCollectionForm() {
 
           {activeStep === 1 && (
             <div className="space-y-5">
+              <SectionFields
+                items={getSectionItems("owner").filter(
+                  (item) => item.kind === "check" && item.name === "assetType",
+                )}
+                group="ownership"
+                values={data.ownership}
+                onChange={changeField}
+              />
               <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-end">
                 <div className="space-y-1.5">
                   <Label htmlFor="owner-id-search">លេខអត្តសញ្ញាណប័ណ្ណ</Label>
@@ -589,7 +879,7 @@ export function LandParcelDataCollectionForm() {
                 </div>
                 <Button
                   type="button"
-                  disabled={searching}
+                  disabled={searching || !propertyType}
                   onClick={searchPerson}
                 >
                   {searching ? "កំពុងស្វែងរក..." : "ស្វែងរក"}
@@ -597,14 +887,52 @@ export function LandParcelDataCollectionForm() {
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={!propertyType}
                   onClick={() => beginPersonEntry("OWNER", idQuery.trim())}
                 >
                   បញ្ចូលម្ចាស់ថ្មី
                 </Button>
               </div>
-              {primaryOwner ? (
+              {primarySlot ? (
+                <Card className="rounded-2xl border border-border/70 shadow-none">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base">{primarySlot}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex flex-wrap items-center justify-between gap-3">
+                    {primaryOwner ? (
+                      <div>
+                        <p className="font-semibold">
+                          {primaryOwner.full_name || "មិនទាន់បញ្ចូលព័ត៌មាន"}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {primaryOwner.id_card_number}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        មិនទាន់បានបញ្ចូល{primarySlot}។
+                      </p>
+                    )}
+                    <Button
+                      type="button"
+                      variant={personIsComplete(primaryOwner) ? "outline" : "default"}
+                      onClick={() => beginPersonEntry("OWNER", "", primaryOwner)}
+                    >
+                      {personIsComplete(primaryOwner) ? "កែព័ត៌មាន" : "បញ្ចូល" + primarySlot}
+                    </Button>
+                    {showPersonErrors && !personIsComplete(primaryOwner) && (
+                      <p role="alert" className="w-full text-sm font-medium text-destructive">
+                        សូមបំពេញឈ្មោះ និងលេខឯកសារសម្គាល់សម្រាប់{primarySlot}។
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              ) : primaryOwner ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
                   <div>
+                    <p className="text-xs text-muted-foreground">
+                      {getRoleLabel("OWNER", propertyType)}
+                    </p>
                     <p className="font-semibold">{primaryOwner.full_name}</p>
                     <p className="text-sm text-muted-foreground">
                       {primaryOwner.id_card_number}
@@ -624,18 +952,55 @@ export function LandParcelDataCollectionForm() {
                   ឬបញ្ចូលព័ត៌មានថ្មី។
                 </p>
               )}
+              {showPersonErrors && !primarySlot && !personIsComplete(primaryOwner) && (
+                <p role="alert" className="text-sm font-medium text-destructive">
+                  សូមបំពេញឈ្មោះ និងលេខឯកសារសម្គាល់សម្រាប់ម្ចាស់។
+                </p>
+              )}
             </div>
           )}
 
           {activeStep === 2 && (
             <div className="space-y-5">
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  onClick={() => beginPersonEntry("SPOUSE")}
-                >
-                  បញ្ចូលប្តី/ប្រពន្ធ
-                </Button>
+              {spouseSlot && (
+                <Card className="rounded-2xl border border-border/70 shadow-none">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base">{spouseSlot}</CardTitle>
+                    <CardDescription>
+                      បំពេញបុគ្គលទីពីរតាមប្រភេទទ្រព្យដែលបានជ្រើសរើស។
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-wrap items-center justify-between gap-3">
+                    {spousePerson ? (
+                      <div>
+                        <p className="font-semibold">{spousePerson.full_name}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {spousePerson.id_card_number}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        មិនទាន់បានបញ្ចូល{spouseSlot}។
+                      </p>
+                    )}
+                    <Button
+                      type="button"
+                      variant={spousePerson ? "outline" : "default"}
+                      onClick={() =>
+                        beginPersonEntry("SPOUSE", "", spousePerson)
+                      }
+                    >
+                      {spousePerson ? "កែព័ត៌មាន" : "បញ្ចូល" + spouseSlot}
+                    </Button>
+                    {showPersonErrors && !personIsComplete(spousePerson) && (
+                      <p role="alert" className="w-full text-sm font-medium text-destructive">
+                        សូមបំពេញឈ្មោះ និងលេខឯកសារសម្គាល់សម្រាប់{spouseSlot}។
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+              {personSlots.length === 0 && (
                 <Button
                   type="button"
                   variant="outline"
@@ -643,10 +1008,10 @@ export function LandParcelDataCollectionForm() {
                 >
                   បញ្ចូលម្ចាស់រួម
                 </Button>
-              </div>
-              {otherOwners.length > 0 ? (
+              )}
+              {coOwners.length > 0 ? (
                 <div className="grid gap-3 md:grid-cols-2">
-                  {otherOwners.map((person) => (
+                  {coOwners.map((person) => (
                     <div
                       key={person.id}
                       className="rounded-2xl border border-border/70 p-4"
@@ -654,7 +1019,7 @@ export function LandParcelDataCollectionForm() {
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <span className="mb-1 inline-block rounded-full bg-muted px-2 py-0.5 text-xs">
-                            {getRoleLabel(person.role)}
+                            {getRoleLabel(person.role, propertyType)}
                           </span>
                           <p className="font-semibold">{person.full_name}</p>
                           <p className="text-sm text-muted-foreground">
@@ -707,7 +1072,9 @@ export function LandParcelDataCollectionForm() {
                   ព័ត៌មានប្រភេទកម្មសិទ្ធិ និងអ្នកតំណាង
                 </h3>
                 <SectionFields
-                  items={getSectionItems("owner", ["owners"])}
+                  items={getSectionItems("owner", ["owners"]).filter(
+                    (item) => item.kind !== "check" || item.name !== "assetType",
+                  )}
                   group="ownership"
                   values={data.ownership}
                   onChange={changeField}
@@ -812,10 +1179,16 @@ export function LandParcelDataCollectionForm() {
                 </div>
                 <div className="rounded-2xl bg-muted/50 p-4">
                   <p className="text-xs text-muted-foreground">
-                    ប្តី/ប្រពន្ធ និងម្ចាស់រួម
+                    {spouseSlot
+                      ? "ប្តី/ប្រពន្ធ និងម្ចាស់រួម"
+                      : personSlots.length
+                        ? "បុគ្គលតាមប្រភេទទ្រព្យ"
+                        : "ម្ចាស់រួម"}
                   </p>
                   <p className="mt-1 font-semibold">
-                    {otherOwners.length} នាក់
+                    {personSlots.length ||
+                      coOwners.length + (spouseSlot && spousePerson ? 1 : 0)}{" "}
+                    នាក់
                   </p>
                 </div>
                 <div className="rounded-2xl bg-muted/50 p-4">
@@ -874,17 +1247,34 @@ export function LandParcelDataCollectionForm() {
               >
                 {saving ? "កំពុងរក្សាទុក..." : "រក្សាទុកសេចក្តីព្រាង"}
               </Button>
-              {activeStep < stepTitles.length - 1 ? (
+              {activeStep < flowStepTitles.length - 1 ? (
                 <Button
                   type="button"
                   onClick={() => {
-                    if (activeStep === 1 && !primaryOwner) {
-                      setMessage("សូមស្វែងរក ឬបញ្ចូលម្ចាស់ដើមមុនបន្ត។");
+                    if (activeStep === 1 && !propertyType) {
+                      setMessage("សូមជ្រើសរើសប្រភេទទ្រព្យមុនបន្ត។");
                       return;
                     }
+                    if (activeStep === 1 && !personIsComplete(primaryOwner)) {
+                      setShowPersonErrors(true);
+                      setMessage("សូមស្វែងរក ឬបញ្ចូលព័ត៌មានម្ចាស់ឱ្យបានគ្រប់គ្រាន់មុនបន្ត។");
+                      return;
+                    }
+                    if (
+                      activeStep === 2 &&
+                      spouseSlot &&
+                      !personIsComplete(spousePerson)
+                    ) {
+                      setShowPersonErrors(true);
+                      setMessage("សូមបំពេញព័ត៌មានប្តី/ប្រពន្ធមុនបន្ត។");
+                      return;
+                    }
+                    setShowPersonErrors(false);
                     setMessage("");
-                    setActiveStep((step) =>
-                      Math.min(stepTitles.length - 1, step + 1),
+                    setActiveStep(
+                      activeStep === 1 && personSlots.length === 1
+                        ? 3
+                        : (step) => Math.min(flowStepTitles.length - 1, step + 1),
                     );
                   }}
                 >
@@ -930,7 +1320,7 @@ export function LandParcelDataCollectionForm() {
                   បញ្ចូលព័ត៌មានបុគ្គល
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  ប្រភេទ៖ {getRoleLabel(personDraft.role)}
+                  ប្រភេទ៖ {getRoleLabel(personDraft.role, propertyType)}
                 </p>
               </div>
               <Button
@@ -1019,14 +1409,15 @@ export function LandParcelDataCollectionForm() {
                 <Label htmlFor="person-gender">ភេទ</Label>
                 <select
                   id="person-gender"
-                  value={personDraft.gender ?? ""}
+                  value={personDraftGender ?? personDraft.gender ?? ""}
+                  disabled={Boolean(personDraftGender)}
                   onChange={(event) =>
                     setPersonDraft((person) => ({
                       ...person,
                       gender: event.target.value,
                     }))
                   }
-                  className="h-9 w-full rounded-3xl border border-border bg-background px-3 text-sm"
+                  className="h-9 w-full rounded-3xl border border-border bg-background px-3 text-sm disabled:bg-muted disabled:text-muted-foreground"
                 >
                   <option value="">ជ្រើសរើស</option>
                   <option value="FEMALE">ស្រី</option>

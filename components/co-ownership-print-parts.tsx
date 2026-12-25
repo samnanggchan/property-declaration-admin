@@ -223,15 +223,17 @@ export function ThumbCell({
   name,
   gap,
   className,
+  nameClassName = "text-center",
 }: {
   name?: string;
   gap: string;
   className?: string;
+  nameClassName?: string;
 }) {
   return (
     <div className={cn("flex min-w-0 flex-col items-center", className)}>
       <div className={cn("w-full", gap)} />
-      <span className="w-full break-words text-center font-semibold">
+      <span className={cn("w-full break-words font-semibold", nameClassName)}>
         {name}
       </span>
     </div>
@@ -248,10 +250,12 @@ export function ThumbGrid({
   people,
   gap,
   cellClassName = "w-[70mm]",
+  nameClassName,
 }: {
   people: CoOwner[];
   gap: string;
   cellClassName?: string;
+  nameClassName?: string;
 }) {
   const rows: CoOwner[][] = [];
   for (let i = 0; i < people.length; i += 2) rows.push(people.slice(i, i + 2));
@@ -272,6 +276,7 @@ export function ThumbGrid({
               name={owner.name}
               gap={gap}
               className={cellClassName}
+              nameClassName={nameClassName}
             />
           ))}
         </div>
@@ -297,6 +302,7 @@ export function OwnerThumbprints({
       people={namedOwners}
       gap={compact ? THUMB.page1Many : THUMB.page1Few}
       cellClassName={cellClassName}
+      nameClassName="text-left"
     />
   );
 }
