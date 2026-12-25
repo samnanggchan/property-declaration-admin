@@ -30,28 +30,32 @@ export const PROPERTY_TYPES = [
 ] as const;
 
 export type PropertyType = (typeof PROPERTY_TYPES)[number];
-export type PersonSlot = "ប្ដី" | "ប្រពន្ធ" | "ម្ចាស់";
+export type SlotRole = "ប្ដី" | "ប្រពន្ធ" | "ម្ចាស់";
+export type PersonSlot = SlotRole;
 
-export const PERSON_RULES = {
+export const PERSON_RULES: Partial<
+  Record<
+    PropertyType,
+    { slots: readonly SlotRole[]; owner: SlotRole | null }
+  >
+> = {
   "ទ្រព្យរួមប្ដីប្រពន្ធ": { slots: ["ប្ដី", "ប្រពន្ធ"], owner: null },
   "ទ្រព្យខាងប្ដី": { slots: ["ប្ដី", "ប្រពន្ធ"], owner: "ប្ដី" },
   "ទ្រព្យខាងប្រពន្ធ": { slots: ["ប្ដី", "ប្រពន្ធ"], owner: "ប្រពន្ធ" },
   "ទ្រព្យលីវ": { slots: ["ម្ចាស់"], owner: "ម្ចាស់" },
-  រដ្ឋ: { slots: [], owner: null },
-  "នីតិបុគ្គលសាធារណៈផ្សេងពីរដ្ឋ": { slots: [], owner: null },
-  "ទ្រព្យវត្ត": { slots: [], owner: null },
-  "សហគមន៍ជនជាតិដើមភាគតិច": { slots: [], owner: null },
-  ក្រុមហ៊ុន: { slots: [], owner: null },
-  "ទ្រព្យសមាគម": { slots: [], owner: null },
-  "ព្រះរាជទ្រព្យ": { slots: [], owner: null },
-  "កម្មសិទ្ធិអវិភាគ": { slots: [], owner: null },
-  "សហកម្មសិទ្ធិ": { slots: [], owner: null },
-} as const satisfies Record<
-  PropertyType,
-  { slots: readonly PersonSlot[]; owner: PersonSlot | null }
->;
+};
+
+export const SLOT_GENDER: Record<
+  SlotRole,
+  "ប្រុស" | "ស្រី" | null
+> = {
+  "ប្ដី": "ប្រុស",
+  "ប្រពន្ធ": "ស្រី",
+  "ម្ចាស់": null,
+};
 
 export interface CoPerson {
+  role?: SlotRole;
   name: string;
   gender: "" | "ប្រុស" | "ស្រី";
   /** a year ("1980") or a full date ("22.02.1980") */
@@ -111,6 +115,7 @@ export interface CoOwnership {
 }
 
 export const emptyPerson = (): CoPerson => ({
+  role: undefined,
   name: "",
   gender: "",
   birthYear: "",
@@ -169,6 +174,9 @@ function normalizePerson(raw: unknown): CoPerson {
   });
   const p = out as unknown as CoPerson;
   if (p.gender !== "ប្រុស" && p.gender !== "ស្រី") p.gender = "";
+  if (r.role === "ប្ដី" || r.role === "ប្រពន្ធ" || r.role === "ម្ចាស់") {
+    p.role = r.role;
+  }
   return p;
 }
 
@@ -275,7 +283,7 @@ function withSlotGender(slot: PersonSlot, person: CoPerson): CoPerson {
 }
 
 export function emptyPersonForSlot(slot: PersonSlot): CoPerson {
-  return withSlotGender(slot, emptyPerson());
+  return { ...withSlotGender(slot, emptyPerson()), role: slot };
 }
 
 export function personForSlot(c: CoOwnership, slot: PersonSlot): CoPerson {
@@ -290,7 +298,7 @@ export function personForSlot(c: CoOwnership, slot: PersonSlot): CoPerson {
 
   const person =
     slot === primarySlot ? owner : owner.spouse ?? emptyPersonForSlot(slot);
-  return withSlotGender(slot, person);
+  return { ...withSlotGender(slot, person), role: slot };
 }
 
 /** Owner record for លិខិតបញ្ជាក់ប្រភេទទ្រព្យ, respecting the selected person rule. */

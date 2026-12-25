@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 
 export default function LandParcelDataCollectionFormPage() {
   return (
-    <main className="p-4 font-battambang">
+    <main className="min-h-screen bg-slate-50/70 p-4 font-battambang md:p-6">
       <LandParcelDataCollectionForm />
     </main>
   );

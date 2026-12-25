@@ -38,7 +38,9 @@ function LegacyPropertyTypePage({
   propertyType: string;
 }) {
   const owner = propertyTypeOwnerOf(data);
-  const personRule = data.propertyType ? PERSON_RULES[data.propertyType] : undefined;
+  const personRule = data.propertyType
+    ? PERSON_RULES[data.propertyType]
+    : undefined;
   const personSlots = personRule?.slots ?? [];
   const primarySlot = personRule?.owner ?? personSlots[0];
   const spouseSlot = primarySlot
@@ -228,7 +230,7 @@ export function PropertyTypePage({
   propertyType: string;
 }) {
   const personSlots = data.propertyType
-    ? PERSON_RULES[data.propertyType].slots
+    ? (PERSON_RULES[data.propertyType]?.slots ?? [])
     : [];
   if (!data.undividedCoOwnership || personSlots.length > 0) {
     return <LegacyPropertyTypePage data={data} propertyType={propertyType} />;

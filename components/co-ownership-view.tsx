@@ -94,13 +94,20 @@ function ownerRowsFromSlots(
   baseOwner: CoOwner = emptyOwner(),
 ): CoOwner[] {
   const rule = PERSON_RULES[propertyType];
+  if (!rule) return [];
   const primarySlot = rule.owner ?? rule.slots[0];
   if (!primarySlot) return [];
 
   const spouseSlot = rule.slots.find((slot) => slot !== primarySlot);
-  const primary = people[primarySlot] ?? emptyPersonForSlot(primarySlot);
+  const primary = {
+    ...(people[primarySlot] ?? emptyPersonForSlot(primarySlot)),
+    role: primarySlot,
+  };
   const spouse = spouseSlot
-    ? people[spouseSlot] ?? emptyPersonForSlot(spouseSlot)
+    ? {
+        ...(people[spouseSlot] ?? emptyPersonForSlot(spouseSlot)),
+        role: spouseSlot,
+      }
     : null;
   return [{ ...baseOwner, ...primary, spouse }];
 }
@@ -109,14 +116,14 @@ function personHasData(person: CoPerson): boolean {
   const emptyNationality = emptyCoOwnership().owners[0]?.nationality ?? "";
   return Boolean(
     person.name.trim() ||
-      person.birthYear.trim() ||
-      person.houseNo.trim() ||
-      person.streetNo.trim() ||
-      person.village.trim() ||
-      person.sangkat.trim() ||
-      person.khan.trim() ||
-      person.city.trim() ||
-      (person.nationality.trim() && person.nationality !== emptyNationality),
+    person.birthYear.trim() ||
+    person.houseNo.trim() ||
+    person.streetNo.trim() ||
+    person.village.trim() ||
+    person.sangkat.trim() ||
+    person.khan.trim() ||
+    person.city.trim() ||
+    (person.nationality.trim() && person.nationality !== emptyNationality),
   );
 }
 
@@ -241,7 +248,10 @@ function PersonCard({
           onChange={(value) => patch("city", value)}
         />
         {error && (
-          <p role="alert" className="text-xs font-medium text-red-600 sm:col-span-2 lg:col-span-3">
+          <p
+            role="alert"
+            className="text-xs font-medium text-red-600 sm:col-span-2 lg:col-span-3"
+          >
             {error}
           </p>
         )}
@@ -299,16 +309,18 @@ export function CoOwnershipView() {
   }, [syncTransfer]);
 
   const data = useMemo(() => {
-    const derived = transfer ? coOwnershipFromTransfer(transfer, extras) : extras;
+    const derived = transfer
+      ? coOwnershipFromTransfer(transfer, extras)
+      : extras;
     const slots = extras.propertyType
-      ? PERSON_RULES[extras.propertyType].slots
+      ? (PERSON_RULES[extras.propertyType]?.slots ?? [])
       : [];
     return slots.length
       ? { ...derived, propertyType: extras.propertyType, owners: extras.owners }
       : { ...derived, propertyType: extras.propertyType };
   }, [transfer, extras]);
   const personSlots = data.propertyType
-    ? PERSON_RULES[data.propertyType].slots
+    ? (PERSON_RULES[data.propertyType]?.slots ?? [])
     : [];
   const { propertyType } = useMemo(() => {
     const selectedBuyer = transfer?.buyers.find(
@@ -379,9 +391,9 @@ export function CoOwnershipView() {
 
   const changePropertyType = (nextType: PropertyType | "") => {
     const oldSlots = data.propertyType
-      ? PERSON_RULES[data.propertyType].slots
+      ? (PERSON_RULES[data.propertyType]?.slots ?? [])
       : [];
-    const nextSlots = nextType ? PERSON_RULES[nextType].slots : [];
+    const nextSlots = nextType ? (PERSON_RULES[nextType]?.slots ?? []) : [];
     const removedFilled = oldSlots.filter(
       (slot) =>
         !nextSlots.some((nextSlot) => nextSlot === slot) &&
@@ -392,12 +404,17 @@ export function CoOwnershipView() {
       const summary = removedFilled
         .map(
           (slot) =>
-            slot + " (" + (personForSlot(data, slot).name || "ព័ត៌មានដែលបានបញ្ចូល") + ")",
+            slot +
+            " (" +
+            (personForSlot(data, slot).name || "ព័ត៌មានដែលបានបញ្ចូល") +
+            ")",
         )
         .join(" និង ");
       if (
         !window.confirm(
-          "ការប្តូរប្រភេទទ្រព្យនឹងលុបទិន្នន័យ " + summary + "។ តើអ្នកចង់បន្តទេ?",
+          "ការប្តូរប្រភេទទ្រព្យនឹងលុបទិន្នន័យ " +
+            summary +
+            "។ តើអ្នកចង់បន្តទេ?",
         )
       ) {
         return;
@@ -415,7 +432,7 @@ export function CoOwnershipView() {
       ? ownerRowsFromSlots(
           nextType as PropertyType,
           people,
-          oldSlots.length ? data.owners[0] ?? emptyOwner() : emptyOwner(),
+          oldSlots.length ? (data.owners[0] ?? emptyOwner()) : emptyOwner(),
         )
       : oldSlots.length
         ? Array.from({ length: OWNER_ROWS }, emptyOwner)
@@ -601,7 +618,9 @@ export function CoOwnershipView() {
             </p>
           </div>
           <div className="max-w-xl">
-            <Label className="mb-1.5 text-xs text-slate-600">១. ប្រភេទទ្រព្យ</Label>
+            <Label className="mb-1.5 text-xs text-slate-600">
+              ១. ប្រភេទទ្រព្យ
+            </Label>
             <select
               className="h-10 w-full rounded-full border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               value={data.propertyType}
@@ -641,7 +660,9 @@ export function CoOwnershipView() {
                       slot={slot}
                       person={person}
                       error={error}
-                      onChange={(nextPerson) => updatePersonSlot(slot, nextPerson)}
+                      onChange={(nextPerson) =>
+                        updatePersonSlot(slot, nextPerson)
+                      }
                     />
                   );
                 })}
